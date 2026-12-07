@@ -1,0 +1,43 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  api:
+    build: ./api
+    image: ${DOCKERHUB_USERNAME:-local}/final-project-api
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?set MONGO_URI in .env}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  web-app:
+    build: ./web-app
+    image: ${DOCKERHUB_USERNAME:-local}/final-project-web-app
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?set MONGO_URI in .env}
+      API_URL: http://api:8000
+    ports:
+      - "${WEB_APP_PORT:-5001}:5000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  mongo-data:
