@@ -1,0 +1,101 @@
+# Decision log
+
+Add to this file as decisions are made, not at the end. One section per decision, with:
+
+- **Date and who:** when it was decided and by whom.
+- **What and why:** what was decided and the problem it solved.
+- **Options considered:** the alternatives.
+- **Why this one:** the reason it won.
+- **Source:** where the facts come from (file, prompt or answer), so others can check them.
+
+Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-sonnet-5-5) from the setup prompt, answers to Claude Code's questions, and the merged scaffold. Where the sources do not say who took part in a decision or what alternatives were weighed, the entry says so rather than guessing.
+
+---
+
+## Chose Claude Code as our AI tool
+
+- **Date and who:** 2026-12-09, sanay-d-nyu (the team's other members are not recorded as taking part).
+- **What and why:** Claude Code is the AI tool for the project, on the Claude Pro plan, with Sonnet 5.5 (`claude-sonnet-5-5`) in the session that wrote this setup. The team chose it because it already had access.
+- **Options considered:** None. No other tool (such as Copilot or Codex) was considered.
+- **Why this one:** Already had access.
+- **Source:** sanay-d-nyu's answers to Claude Code's questions on 2026-12-09.
+
+## Chose PulseCheck over SplitTab and StudyDeck
+
+- **Date and who:** 2026-12-09; the setup prompt does not record who decided.
+- **What and why:** Build PulseCheck, a website uptime monitor.
+- **Options considered:** SplitTab (shared expenses), StudyDeck (flashcards).
+- **Why this one:** Doable in about 9 days, has two real subsystems (a web app and a background worker), and needs no outside services.
+- **Source:** setup prompt; `docs/implementation-plan.md`.
+
+## Architecture: web-app + worker + MongoDB
+
+- **Date and who:** 2026-12-09; recorded in `docs/implementation-plan.md` section 1, which does not name who decided.
+- **What and why:** Two custom Python services, `web-app` and `worker`, plus MongoDB. They talk only through MongoDB, so the data model is the contract between them and neither side blocks the other. The scaffold's `api/` becomes `worker/` in task A1.
+- **Options considered:** Not recorded in the sources.
+- **Why this one:** Satisfies the three-subsystem rule with MongoDB, and lets the worker and web app be built and tested independently (`docs/implementation-plan.md`, `docs/work-division.md`).
+- **Source:** `docs/implementation-plan.md` section 1 and 3.
+
+## Scaffold choices (verified in the merged code)
+
+- **Date and who:** scaffold merged in pull request #1 (`sanay/scaffold`); the sources do not record who made each choice.
+- **What:**
+  - Python 3.12 and Flask with gunicorn (`.github/workflows/api.yml`, `api/requirements.txt`).
+  - `pytest` with `mongomock` and `--cov-fail-under=80` (`api/pytest.ini`, `web-app/pytest.ini`, `api/requirements-dev.txt`).
+  - `black` and `pylint`, pinned, run in a separate workflow (`.github/workflows/lint.yml`, `api/requirements-dev.txt`).
+  - The database connection is one `MONGO_URI` in `.env`, with the Mongo container's own credentials alongside it; `env.example` is committed (`env.example`, `docker-compose.yml`).
+  - Only the web app's port is published by Compose (`docker-compose.yml`).
+  - One workflow per service, `api.yml` and `web-app.yml`. Each tests and builds on every push and pull request to `main`/`master`, and on pushes only pushes the image to Docker Hub and deploys by SSH (`.github/workflows/api.yml`).
+- **Options considered:** Not recorded in the sources.
+- **Why:** The course requires 80% coverage, a workflow per subsystem, Docker Hub images and a Digital Ocean deploy (`instructions-agentic.md`); these choices implement that.
+
+## Deployment: Digital Ocean Droplet with Docker Compose
+
+- **Date and who:** 2026-12-09; the setup prompt does not record who decided.
+- **What and why:** Run on a Droplet with Docker Compose. Deploys use `flock` so two services never deploy at the same time (`.github/workflows/api.yml`).
+- **Options considered:** Digital Ocean App Platform.
+- **Why this one:** A Droplet can also host the Mongo container.
+- **Source:** setup prompt; `.github/workflows/api.yml`.
+
+## Pull requests merge with a merge commit; commit messages are one line
+
+- **Date and who:** 2026-12-09, from `docs/implementation-plan.md` section 6 and `docs/work-division.md` section 8.
+- **What and why:** Merge with a merge commit, not squash, so commit counts are kept. Commit messages are one line; the `commit-msg` hook enforces this (`.githooks/commit-msg`, `instructions-agentic.md`).
+- **Options considered:** Squash merge.
+- **Why this one:** Squash would collapse commits, which the plan wants to keep.
+
+## Use the `gh` CLI, not a GitHub MCP server
+
+- **Date and who:** 2026-12-09, sanay-d-nyu (setup prompt).
+- **What and why:** Agents use `gh` for GitHub tasks.
+- **Options considered:** A GitHub MCP server.
+- **Why this one:** No extra token to manage.
+- **Source:** setup prompt.
+
+## Guardrails: permission rules, guard hook, and branch protection
+
+- **Date and who:** 2026-12-09, sanay-d-nyu with Claude Code.
+- **What and why:** `.claude/settings.json` denies reading `.env`, rebasing, force pushes, amending, `--no-verify`, changing `core.hooksPath`, editing the instructor's automation folders and `ai/transcripts/`, merging or approving pull requests, and deleting repos, issues or projects. It asks before `git push`, `gh pr create`, `gh issue create`, `gh label create`, `gh project` and `gh api`. `.claude/hooks/guard-git.py` blocks `git commit`, `push` and `merge` on `main`/`master` and any push that targets them. Commit trailers are turned off with the `attribution` setting.
+- **Options considered:** Instructions alone in `AGENTS.md`.
+- **Why this one:** Instructions can be ignored or overridden; rules the tool enforces are stronger. These only cover Claude Code and can miss tricks (for example `git checkout main && git commit` in one command), so branch protection on GitHub is also needed to stop direct pushes to `main`. Only someone with admin rights can turn it on.
+- **Source:** `.claude/settings.json`, `.claude/hooks/guard-git.py`.
+
+## Review agents: `pr-reviewer` and `test-auditor`
+
+- **Date and who:** 2026-12-09, sanay-d-nyu with Claude Code.
+- **What and why:** Two read-only agents in `.claude/agents/`. They draft findings; the human decides what to pass on and posts the review under their own login.
+- **Options considered:** Agents that post reviews themselves.
+- **Why this one:** The course makes the human answer for every review and forbids unsupervised review agents (`instructions-agentic.md`, "Pull request reviews").
+
+## Work split: four workstreams, one issue per pull request
+
+- **Date and who:** 2026-12-09; recorded in `docs/work-division.md`, which does not name who decided.
+- **What and why:** Workstreams A Worker, B Foundation, C Monitors and D Insights own separate files, so merge conflicts are rare and each person supervises their own agents. Each pull request is one GitHub issue.
+- **Options considered:** Not recorded in the sources.
+- **Why this one:** Each workstream can be tested alone using `mongomock` (`docs/work-division.md` section 1).
+
+## Disclosure: the scaffold was not recorded
+
+- **Date and who:** 2026-12-09, sanay-d-nyu.
+- **What:** The initial scaffold (the first pull request, #1) was written with Claude Code outside this repository, so the transcript hooks did not record it. There are no transcripts for it.
+- **Source:** setup prompt.
