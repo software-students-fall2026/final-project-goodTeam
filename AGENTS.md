@@ -58,6 +58,29 @@ Use `black .` to format.
 - Never read `.env` or other secret files.
 - Never put credentials in files, prompts or commits.
 
+## Decision log
+
+After making or proposing any of the following, append an entry to `ai/decisions.md` in the same change:
+
+- a new dependency or tool
+- a new module, folder or other structural choice
+- a change to the data model, a route or an API shape
+- an environment variable or config change
+- a Docker, Compose or GitHub Actions change
+- anything affecting security or permissions
+- any time a real choice was made between options, including options that were rejected
+
+Do not log trivial changes: renames, formatting, bug fixes with no design choice, test-only additions.
+
+How to write an entry:
+
+- Use the existing format in `ai/decisions.md` and today's date from `date`.
+- "Who" is the supervising human plus the agent and model. If the agent made or proposed the decision, say so, and say whether the human approved it.
+- Never invent the options considered or the reasons. If you do not know them, ask the human and use their answer.
+- After adding an entry, tell the human which entry you added and why, so they can review it before the commit.
+- Do not edit or delete existing entries, except to correct a factual mistake of your own, and say so if you do.
+- Before suggesting a commit at the end of a task, check this rule.
+
 ## Files you must not modify
 
 The instructor's automation files: `.automations/`, `.github/hooks/`, `.codex/`, `.cursor/`, `.github/workflows/event-logger.yml`, and the existing entries in `.claude/settings.json`. Also never touch `ai/transcripts/` or `.githooks/`.

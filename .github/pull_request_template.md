@@ -21,3 +21,5 @@
 ## Transcripts
 
 <!-- Links to the transcript files (ai/transcripts/<username>/...) of the sessions that produced this work. -->
+
+- [ ] Decision log updated, or no decision was made
