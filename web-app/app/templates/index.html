@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Final Project</title>
+  </head>
+  <body>
+    <h1>Final Project</h1>
+    <form method="post" action="{{ url_for('add_item') }}">
+      <input name="message" aria-label="Message" required>
+      <button type="submit">Add item</button>
+    </form>
+    {% if failed %}
+      <p role="alert">The item could not be saved.</p>
+    {% endif %}
+    <ul>
+      {% for item in items %}
+        <li>{{ item.message }}</li>
+      {% else %}
+        <li>No items yet.</li>
+      {% endfor %}
+    </ul>
+  </body>
+</html>
