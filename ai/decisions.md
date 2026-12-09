@@ -99,3 +99,10 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Date and who:** 2026-12-09, sanay-d-nyu.
 - **What:** The initial scaffold (the first pull request, #1) was written with Claude Code outside this repository, so the transcript hooks did not record it. There are no transcripts for it.
 - **Source:** setup prompt.
+
+## Decision-log keeping: agents draft entries, the guard asks before risky commits
+
+- **Date and who:** 2026-12-09, sanay-d-nyu (supervising) with Claude Code (claude-sonnet-5-5). The agent proposed the implementation details and the human approved them.
+- **What and why:** Agents must append an entry to `ai/decisions.md` themselves after making or proposing a major change or decision (rule in the "Decision log" section of `AGENTS.md`, with a reminder in `CLAUDE.md` and a checkbox in `.github/pull_request_template.md`). The human reviews each entry before committing. `.claude/hooks/guard-git.py` also asks the human before a `git commit` that stages `requirements*.txt`, `Pipfile`, `Dockerfile*`, `docker-compose.yml`, `env.example`, anything under `.github/workflows/` or a newly added file under `*/app/` when `ai/decisions.md` is not staged. The course requires architecture and technology decisions to be logged whether they come from the human or from an agent.
+- **Options considered:** (1) The rule in `AGENTS.md` only. (2) The rule plus a hook that blocks such commits, with a `DECISIONS_OK=1` prefix to pass; this was the first design. (3) The rule plus a hook that asks the human (chosen). Also decided with the human: `git commit -a` counts modified tracked files, and the hook has committed tests (`.claude/hooks/test_guard_git.py`).
+- **Why this one:** The human changed the design from a block with a bypass to an "ask" so the human is prompted instead of the agent being able to bypass the check itself. The human did not give further reasons. The hook only covers Claude Code and only commits the agent makes, so the rule in `AGENTS.md` remains the main control.

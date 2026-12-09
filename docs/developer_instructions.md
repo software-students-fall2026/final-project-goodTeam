@@ -48,8 +48,9 @@ Until task A1 renames `api/` to `worker/`, use `api/` wherever this guide says `
 4. Read the plan. Reject or change it when it is wrong, and say why.
 5. Implement in small steps. Read every diff yourself.
 6. Run the tests, `pylint` and `black` yourself, and run the app (`docker compose up --build`, with a `.env` copied from `env.example`).
-7. Commit with a one-line message.
-8. Commit and push your transcripts before opening the PR, and again before the merge:
+7. Check the decision log: the agent drafts any needed entry in `ai/decisions.md` and tells you which one it added. Read it, correct it, and make sure it states real options and reasons, before you commit.
+8. Commit with a one-line message. If Claude Code asks you to approve a commit because `ai/decisions.md` is not staged, either add the entry or approve it if no decision was made.
+9. Commit and push your transcripts before opening the PR, and again before the merge:
 
    ```bash
    git add ai/transcripts/<username>
@@ -57,15 +58,15 @@ Until task A1 renames `api/` to `worker/`, use `api/` wherever this guide says `
    git push
    ```
 
-9. Open the PR against the team repo, with all six template sections filled in:
+10. Open the PR against the team repo, with all six template sections filled in:
 
    ```bash
    gh pr create --repo software-students-fall2026/final-project-goodTeam --base main
    ```
 
-10. A teammate reviews it (see below). Fix what they find.
-11. Merge with a merge commit, not squash (a human does this).
-12. Add anything notable to `ai/decisions.md` and `ai/report-notes.md`.
+11. A teammate reviews it (see below). Fix what they find.
+12. Merge with a merge commit, not squash (a human does this).
+13. Add anything notable to `ai/report-notes.md` (decisions go in `ai/decisions.md` as you go).
 
 ## Writing good prompts
 
@@ -78,7 +79,12 @@ Until task A1 renames `api/` to `worker/`, use `api/` wherever this guide says `
 
 ## Using the review agents
 
-Both agents live in `.claude/agents/` and only draft; you decide what to post.
+Both agents live in `.claude/agents/` and only draft; you decide what to post. They are read-only because of their instructions and the permission rules, not because their Bash access is restricted, so watch what they do.
+
+When to use each:
+
+- `test-auditor`: after the tests are written and before opening the PR. Note the results, and what you did about them, under "Human verification" in the PR.
+- `pr-reviewer`: by a teammate reviewing someone else's PR, on their own computer with the PR branch checked out.
 
 - `pr-reviewer`: in Claude Code, ask "Use the pr-reviewer agent on PR 12". It asks you for your name, reads the PR with `gh pr view` and `gh pr diff`, and returns a draft review.
 - `test-auditor`: "Use the test-auditor agent on `web-app/app/stats.py` and `web-app/tests/test_stats.py`". It runs the tests with coverage and lists tests that would pass on broken code, with breakages to try.
@@ -100,12 +106,13 @@ From `.claude/settings.json` and `.claude/hooks/guard-git.py`:
 | Editing `.automations/`, `.github/hooks/`, `.codex/`, `.cursor/`, `.githooks/`, `ai/transcripts/` | Blocked | The instructor's records |
 | `gh pr merge`, `gh pr review --approve`, `gh repo delete`, `gh issue delete`, `gh project delete` | Blocked | Only humans approve and merge; no deletions |
 | `git commit`, `push`, `merge` while on `main`/`master`, or a push targeting them | Blocked by the guard hook | Feature-branch workflow |
+| `git commit` with dependency, config, CI or newly added `*/app/` files staged and no `ai/decisions.md` | Asks you first (guard hook) | Decisions must reach the decision log |
 | `git push`, `gh pr create`, `gh issue create`, `gh label create`, `gh project ...`, `gh api ...` | Asks you first | Anything that leaves your computer |
 | `pytest`, `black`, `pylint`, `docker compose`, `git status`, `git diff`, `git log` | Allowed | Everyday checks |
 
 If something is blocked, never work around it. Ask the team.
 
-Limits: the guard only checks the branch when the command starts, so a single command like `git checkout main && git commit` slips through, and the `.env` rules can be sidestepped with other commands. Branch protection on GitHub is the real backstop. The deny rules match the whole command text, so a command that merely mentions a blocked phrase (for example in a heredoc) is also blocked; write such files with the editor tool instead. The guard and rules only cover Claude Code, so Codex and Copilot users must follow `AGENTS.md` by hand.
+Limits: the guard only checks the branch when the command starts, so a single command like `git checkout main && git commit` slips through, and the `.env` rules can be sidestepped with other commands. Branch protection on GitHub is the real backstop. The deny rules match the whole command text, so a command that merely mentions a blocked phrase (for example in a heredoc) is also blocked; write such files with the editor tool instead. The guard and rules only cover Claude Code, so Codex and Copilot users must follow `AGENTS.md` by hand. The decision-log check also only covers commits the agent makes: commits you type in your own terminal are not checked. It asks about files matching `requirements*.txt`, `Pipfile`, `Dockerfile*`, `docker-compose.yml`, `env.example`, anything under `.github/workflows/`, and newly added files under `*/app/`; commits that name paths (`git commit <file>`) are not inspected. To test the guard: `pytest .claude/hooks`.
 
 ## Only a human does these
 
@@ -118,7 +125,7 @@ Limits: the guard only checks the branch when the command starts, so a single co
 ## Evidence to leave behind
 
 - All six PR sections, filled in honestly.
-- Entries in `ai/decisions.md` for important decisions.
+- Entries in `ai/decisions.md` for important decisions. The agent drafts them (see "Decision log" in `AGENTS.md`); you review each one before committing, and fix anything the agent guessed.
 - Supervision cases in `ai/report-notes.md` (date, link, what you caught).
 - Transcripts, pushed.
 - Rough cost and time spent, for the report.
@@ -135,6 +142,7 @@ Stop the session, tell the team, and record it in `ai/decisions.md`.
 | Commit rejected for a multi-line message | Use one line: `git commit -m "short message"` |
 | Wrong `gh` account | `gh auth status`, then `gh auth switch` |
 | Push blocked on `main` | Make a feature branch: `git switch -c <branch>` |
+| Claude Code asks you to approve a commit with the reason "Staged changes touch dependencies, config, CI or structure..." | The guard saw dependency, config, CI or new `*/app/` files staged without `ai/decisions.md`. Add and stage a decision-log entry (the agent drafts it, you review), or approve if no decision was made |
 | Hooks missing in `/hooks` | Start Claude in the repo root, trust the folder, make sure `disableAllHooks` is not set, restart Claude |
 
 ## Command cheat sheet

@@ -25,13 +25,13 @@ Make one commit per piece below, with one-line messages. Open a PR with all six 
 | `AGENTS.md` | Shared rules for any tool | Nothing to copy; point your tool at it (step 3) |
 | `CLAUDE.md` | Claude-only notes | Skip, or add the same notes to your tool's instruction file |
 | `.claude/settings.json` permissions | Deny, ask, allow lists | Recreate with your tool's permission, approval or sandbox settings (step 4) |
-| `.claude/hooks/guard-git.py` | Blocks commit/push/merge on `main` | Adapt it if your tool has a pre-command hook; otherwise rely on branch protection (step 5) |
+| `.claude/hooks/guard-git.py` | Blocks commit/push/merge on `main`; asks before a commit with dependency, config, CI or new `*/app/` files and no `ai/decisions.md` | Adapt it if your tool has a pre-command hook; otherwise rely on branch protection (step 5) |
 | `.claude/agents/pr-reviewer.md`, `test-auditor.md` | Read-only reviewers | Copy the prompt text into your tool's custom-agent or prompt-file format (step 6) |
 | `.github/pull_request_template.md`, `ai/`, `docs/` | Tool-independent | Already shared; nothing to do |
 
 ## 3. Instruction file
 
-`AGENTS.md` holds the rules. Make your tool load it.
+`AGENTS.md` holds the rules, including the "Decision log" section that tells the agent to draft entries in `ai/decisions.md`. Make your tool load it.
 
 - **Codex:** it reads `AGENTS.md` from the repo root (not verified here; check by asking Codex to list the rules it loaded).
 - **Copilot:** instruction files are `.github/copilot-instructions.md` (named in `instructions-agentic.md`). Create it containing a short pointer plus the must-have rules, because Copilot may not follow links:
