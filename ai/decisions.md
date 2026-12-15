@@ -172,3 +172,19 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Leave "Human verification" as `TODO` for the human to fill in (the earlier practice); remove the section (the human's first instruction; the agent pointed out that `instructions-agentic.md` lines 141–148 require it, so it was not removed); keep it and fill it from the human's confirmation (chosen by the human).
 - **Why this one:** It keeps the course-required section while sparing the human from writing it twice. The wording of the section is the agent's, from the human's own account.
 - **Source:** the human's messages on 2026-12-15; `instructions-agentic.md` lines 141–148.
+
+## Accounts design (B2)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (accounts per `docs/implementation-plan.md` step 7) but has not yet reviewed the code. The choices below not in that plan are the agent's.
+- **What and why:**
+  - Rules from the plan: username 3–30 letters, digits or underscores; password at least 8 characters; hashing with `werkzeug.security`; one generic login error; logout by POST only.
+  - Usernames are matched exactly, so `Sam` and `sam` are different users. This matches the unique index on `users.username`.
+  - Logging in or registering calls `session.clear()` first, so nothing from an earlier session carries over.
+  - For an unknown username the login still checks the password against a fixed dummy hash, so the response time does not reveal whether the user exists.
+  - `SESSION_COOKIE_SAMESITE = "Lax"` is set so browsers do not send the session cookie on cross-site form posts. This is the only CSRF protection; full CSRF tokens are listed as a stretch goal in `docs/implementation-plan.md` step 16. The cookie is not `Secure` because the Droplet serves plain HTTP (a known limit in the plan).
+  - The login form has no `next` redirect parameter, which avoids an open-redirect risk.
+  - Failed sign-up and login return status 400 and 401 with the form shown again; the username is kept and the password is never sent back.
+  - A sign-up race on the unique index is caught and shows the same "already taken" message.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none. Not done: password maximum length, rate limiting, account lockout, email, and password reset (none are in the plan).
+- **Why this one:** Follows the plan and keeps the scope small. The dashboard route does not exist until workstream C's pull request, so redirects to `/dashboard` return 404 until then.
+- **Source:** `docs/implementation-plan.md` steps 6–7; `docs/work-division.md` B2.

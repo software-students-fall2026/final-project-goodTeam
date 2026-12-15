@@ -22,6 +22,7 @@ def create_app(database=None):
         raise RuntimeError("SECRET_KEY is not set; add it to .env")
     app = Flask(__name__)
     app.config["SECRET_KEY"] = secret_key
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["DATABASE"] = database if database is not None else connect_database()
     app.config["DATABASE"].users.create_index("username", unique=True)
 

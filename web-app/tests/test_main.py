@@ -53,3 +53,8 @@ def test_create_app_connects_using_mongo_uri(monkeypatch):
 def test_create_app_twice_on_the_same_database(app, database):
     """Creating the app again is fine because the index already exists."""
     assert main.create_app(database) is not app
+
+
+def test_session_cookie_is_not_sent_on_cross_site_posts(app):
+    """The session cookie uses SameSite=Lax, which blocks cross-site form posts."""
+    assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"

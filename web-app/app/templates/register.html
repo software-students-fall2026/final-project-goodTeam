@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Register - PulseCheck{% endblock %}
+{% block content %}
+  <h1>Create an account</h1>
+  <form method="post" action="/register" class="card">
+    <div class="form-field">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username }}" required
+             minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+"
+             autocomplete="username" autofocus>
+      {% if errors.username %}<p class="error">{{ errors.username }}</p>{% endif %}
+      <p class="muted">3 to 30 letters, digits or underscores.</p>
+    </div>
+    <div class="form-field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required
+             minlength="8" autocomplete="new-password">
+      {% if errors.password %}<p class="error">{{ errors.password }}</p>{% endif %}
+      <p class="muted">At least 8 characters.</p>
+    </div>
+    <button class="btn" type="submit">Register</button>
+  </form>
+  <p class="muted">Already have an account? <a href="/login">Log in</a></p>
+{% endblock %}
