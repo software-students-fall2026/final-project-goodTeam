@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "first_saved": "2026-12-15T20:47:41+00:00",
+  "branches": [
+    "c2-c4-monitor-store"
+  ],
+  "tool": "copilot",
+  "session_id": "cb3b7ed3-5073-4d95-ad89-95f85ab27c4d",
+  "git_user_name": "yeefeizhao",
+  "git_user_email": "60240752+yeefeizhao@users.noreply.github.com",
+  "repository_url": "http://localhost:26831/software-students-fall2026/final-project-goodTeam",
+  "last_saved": "2026-12-15T20:47:41+00:00",
+  "last_event": "Stop",
+  "source_file": "events.jsonl",
+  "source_sha256": "f6e9b011c21d1adc8ad7b9be96a1423d3501bb0d9862d53d6c899a493da927d1",
+  "copy": {
+    "records": 445,
+    "skipped": 0,
+    "shortened": 27,
+    "redacted": 0,
+    "unreadable": 0,
+    "limits": [
+      4000,
+      1500
+    ]
+  },
+  "saves": 1
+}
