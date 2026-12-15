@@ -2,8 +2,6 @@
 
 For teammates who have read `instructions-agentic.md` but have not seen this setup. The rules agents follow are in `AGENTS.md`; Claude Code also reads `CLAUDE.md`. Using Copilot, Codex or another tool instead? See [`non-claude-setup.md`](./non-claude-setup.md).
 
-Until task A1 renames `api/` to `worker/`, use `api/` wherever this guide says `worker/`.
-
 ## One-time setup per computer
 
 1. In the repo folder, set your identity (use your GitHub username):

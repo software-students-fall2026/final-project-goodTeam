@@ -7,7 +7,7 @@ These rules apply to every AI tool (Claude Code, Copilot, Codex, others). The co
 PulseCheck, a website uptime monitor. Two Python services plus MongoDB, run with Docker Compose:
 
 - `web-app/`: Flask app (accounts, monitors, dashboard, charts).
-- `worker/`: background loop that checks the monitored sites. Today this folder is still called `api/`; task A1 renames it to `worker/`.
+- `worker/`: background loop that checks the monitored sites (renamed from `api/` in task A1).
 - MongoDB: the only way the two services communicate.
 
 Plans and guides (read before starting a task):
@@ -24,7 +24,7 @@ Plans and guides (read before starting a task):
 
 ## Run tests and checks
 
-Run these inside each service folder (`web-app/`, and `worker/` once renamed, `api/` until then):
+Run these inside each service folder (`web-app/` and `worker/`):
 
 ```bash
 pytest          # coverage must stay at or above 80% (set in pytest.ini)
