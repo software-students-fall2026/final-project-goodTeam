@@ -154,6 +154,14 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why this one:** Chosen by the human. The agent noted that the fallback hides a missing key and that sessions would reset on restart.
 - **Source:** the human's answer to the agent's question on 2026-12-15.
 
+## Worker address validation lives in `checker.py` and reports DNS failures separately
+
+- **Date and who:** 2026-12-15, Claude Code (claude-opus-5-5) proposed it and wrote the code; yifei (supervising) approved the plan for A2. The DNS behaviour below was the agent's choice while coding and was not part of that plan.
+- **What and why:** New module `worker/app/checker.py` with `is_public_host(host)`. It refuses a host if any of its addresses is not public, so the worker cannot be used to reach internal addresses. `ALLOW_PRIVATE_TARGETS=true` turns the check off; any other value leaves it on. A failed DNS lookup raises `socket.gaierror` instead of returning `False`.
+- **Options considered:** For a failed lookup: return `False`, or let the error through (chosen). The module, the rule and the flag come from the existing plan; no alternatives to them were weighed here.
+- **Why this one:** The agent's reason: `check_url` (A3) can then show "DNS failure" and "blocked address" as different errors.
+- **Source:** `docs/implementation-plan.md` section 4, step 3; `docs/work-division.md` (A2).
+
 ## Stack the pull requests on each other
 
 - **Date and who:** 2026-12-15, sanay-d-nyu (decided); Claude Code (claude-sonnet-5-5) described the consequences.
