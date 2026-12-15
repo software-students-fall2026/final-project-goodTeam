@@ -121,3 +121,11 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** (1) Write the logic inside the routes in `monitors.py`. (2) A separate module (chosen). For editing: reset `next_check_at` to now, or keep the existing schedule (chosen). For resuming: only clear `paused`, or also set `next_check_at` to now (chosen). For `owner_id`: store the session's string, or an `ObjectId` like `users._id` (chosen).
 - **Why this one:** A separate module can be written and tested with `mongomock` now, without waiting for B1's skeleton, and keeps the routes short; this was the agent's reason, approved by the human. Editing keeps the schedule because, in jialiangcao's words, resetting it is "like setting an alarm for the future and it going off instantly". Resuming checks right away and `owner_id` is an `ObjectId`: the human chose the agent's recommended options (fresh status on the dashboard soon after resuming; the same type as `users._id`) without giving further reasons. The `owner_id` type still needs confirming with sanay-d-nyu, since B1's `owned_monitor_or_404` compares against it.
 - **Source:** jialiangcao's answers and plan approval in this Claude Code session (issues #15, #16, #17).
+
+## Monitor form validation in its own module
+
+- **Date and who:** 2026-12-14, jialiangcao (supervising) with Claude Code (claude-opus-5-5). The human made the decision; the agent proposed the function's shape and the human approved it.
+- **What and why:** `validate_monitor_form` lives in `web-app/app/monitor_form.py`, not in `monitors.py`. It takes the form's fields under the data-model names (`name`, `url`, `interval_seconds`, `expected_status`) and returns `(cleaned, errors)`, with one message per invalid field. A blank expected status becomes 200, the design's default.
+- **Options considered:** (1) Put it in `monitors.py`, as `docs/work-division.md` section 5 says. (2) Its own module (chosen).
+- **Why this one:** It separates validation from the routes, and it avoids a conflict with B1, which creates `monitors.py` and is not merged yet.
+- **Source:** jialiangcao's answers in this Claude Code session (issue #14).
