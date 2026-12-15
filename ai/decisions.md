@@ -113,3 +113,11 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **What and why:** A new workflow, `.github/workflows/hooks.yml`, runs `pytest .claude/hooks` on every push and pull request to `main`/`master`, so a later edit to `.claude/hooks/guard-git.py` cannot silently break the guard or the decision-log check. It is separate from the two service workflows because the hook is not a service: it does not build an image, push to Docker Hub or deploy.
 - **Options considered:** Leave the tests as a local command only; add a step to `lint.yml`; a separate workflow (chosen). The agent's stated reason for the separate workflow is the one above. No reason was recorded for rejecting the `lint.yml` step beyond that the hook is not a service.
 - **Why this one:** The tests were not run by any workflow before this. The workflow installs only `pytest` and uses Python 3.12 like the other workflows. It does not run `black` or `pylint` on the hook files (the tests' fixtures would need a pylint exception).
+
+## Monitor form validation in its own module
+
+- **Date and who:** 2026-12-14, jialiangcao (supervising) with Claude Code (claude-opus-5-5). The human made the decision; the agent proposed the function's shape and the human approved it.
+- **What and why:** `validate_monitor_form` lives in `web-app/app/monitor_form.py`, not in `monitors.py`. It takes the form's fields under the data-model names (`name`, `url`, `interval_seconds`, `expected_status`) and returns `(cleaned, errors)`, with one message per invalid field. A blank expected status becomes 200, the design's default.
+- **Options considered:** (1) Put it in `monitors.py`, as `docs/work-division.md` section 5 says. (2) Its own module (chosen).
+- **Why this one:** It separates validation from the routes, and it avoids a conflict with B1, which creates `monitors.py` and is not merged yet.
+- **Source:** jialiangcao's answers in this Claude Code session (issue #14).
