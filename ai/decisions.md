@@ -204,3 +204,28 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Leave "Human verification" as `TODO` for the human to fill in (the earlier practice); remove the section (the human's first instruction; the agent pointed out that `instructions-agentic.md` lines 141–148 require it, so it was not removed); keep it and fill it from the human's confirmation (chosen by the human).
 - **Why this one:** It keeps the course-required section while sparing the human from writing it twice. The wording of the section is the agent's, from the human's own account.
 - **Source:** the human's messages on 2026-12-15; `instructions-agentic.md` lines 141–148.
+
+## Accounts design (B2)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (accounts per `docs/implementation-plan.md` step 7) but has not yet reviewed the code. The choices below not in that plan are the agent's.
+- **What and why:**
+  - Rules from the plan: username 3–30 letters, digits or underscores; password at least 8 characters; hashing with `werkzeug.security`; one generic login error; logout by POST only.
+  - Usernames are matched exactly, so `Sam` and `sam` are different users. This matches the unique index on `users.username`.
+  - Logging in or registering calls `session.clear()` first, so nothing from an earlier session carries over.
+  - For an unknown username the login still checks the password against a fixed dummy hash, so the response time does not reveal whether the user exists.
+  - `SESSION_COOKIE_SAMESITE = "Lax"` is set so browsers do not send the session cookie on cross-site form posts. This is the only CSRF protection; full CSRF tokens are listed as a stretch goal in `docs/implementation-plan.md` step 16. The cookie is not `Secure` because the Droplet serves plain HTTP (a known limit in the plan).
+  - The login form has no `next` redirect parameter, which avoids an open-redirect risk.
+  - Failed sign-up and login return status 400 and 401 with the form shown again; the username is kept and the password is never sent back.
+  - A sign-up race on the unique index is caught and shows the same "already taken" message.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none. Not done: password maximum length, rate limiting, account lockout, email, and password reset (none are in the plan).
+- **Why this one:** Follows the plan and keeps the scope small. The dashboard route does not exist until workstream C's pull request, so redirects to `/dashboard` return 404 until then.
+- **Source:** `docs/implementation-plan.md` steps 6–7; `docs/work-division.md` B2.
+
+## Form errors are red text above the field, not browser popups
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (requested and decided) with Claude Code (claude-sonnet-5-5), which designed and wrote it.
+- **What and why:** On the register and login forms, errors appear as red text directly above the field they belong to, never as the browser's own validation bubble, a modal or any other popup. They appear only when the user presses the Register or Log in button, and each stays visible until that field is changed. The "Invalid username or password" message on the login form sits above the first field and clears when either field changes. Server-side errors (a taken username, a failed login) use the same elements and the same behaviour.
+- **How:** The forms have `novalidate`, so the browser does not show its own bubbles. A small script, `web-app/app/static/form-errors.js`, checks the fields on submit using rules the server writes into `data-*` attributes (the same pattern, minimum length and messages that `auth.py` uses, so the two cannot drift apart). It blocks the submit, shows the text and focuses the first bad field. `input` events hide the matching error. Without JavaScript the form still posts and the server shows the same errors. Pressing Enter in a field also submits the form and shows the errors, because it is the same submit.
+- **Options considered:** Keep the browser's own `required`/`minlength`/`pattern` bubbles (the first version, replaced at the human's request); custom text as built. The sources do not record other options. The human gave no reason beyond not wanting a popup.
+- **Why this one:** It is what the human asked for. Consequences the agent noted: the browser-side check is not covered by the Python tests (they check the markup and the server errors only); the script was run against a fake page in Node and not committed, because CI has no JavaScript setup; and `static/style.css` now exists with only the `.error` and `[hidden]` rules, which task B3 will extend.
+- **Source:** the human's request on 2026-12-15.

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Register - PulseCheck{% endblock %}
+{% block content %}
+  <h1>Create an account</h1>
+  <form method="post" action="/register" class="card" novalidate data-validate>
+    <div class="form-field">
+      <label for="username">Username</label>
+      <p class="error" id="username-error" data-clear-on="username" role="alert"{% if not errors.username %} hidden{% endif %}>{{ errors.username }}</p>
+      <input id="username" name="username" value="{{ username }}"
+             autocomplete="username" autofocus
+             data-required data-pattern="{{ username_pattern }}"
+             data-message="{{ username_error }}">
+      <p class="muted">3 to 30 letters, digits or underscores.</p>
+    </div>
+    <div class="form-field">
+      <label for="password">Password</label>
+      <p class="error" id="password-error" data-clear-on="password" role="alert"{% if not errors.password %} hidden{% endif %}>{{ errors.password }}</p>
+      <input id="password" name="password" type="password"
+             autocomplete="new-password"
+             data-required data-min-length="{{ min_password_length }}"
+             data-message="{{ password_error }}">
+      <p class="muted">At least {{ min_password_length }} characters.</p>
+    </div>
+    <button class="btn" type="submit">Register</button>
+  </form>
+  <p class="muted">Already have an account? <a href="/login">Log in</a></p>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='form-errors.js') }}" defer></script>
+{% endblock %}
