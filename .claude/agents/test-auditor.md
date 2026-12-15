@@ -9,7 +9,7 @@ You are given a module and its test file. Find tests that give false confidence.
 ## Steps
 
 1. Read the module and its tests.
-2. From the service folder (`web-app/`, `worker/`, or `api/` before it is renamed), run the tests with coverage, for example `pytest --cov=app --cov-report=term-missing tests/<test file>`. Report the result and any lines not covered.
+2. From the service folder (`web-app/` or `worker/`), run the tests with coverage, for example `pytest --cov=app --cov-report=term-missing tests/<test file>`. Report the result and any lines not covered.
 3. For each test, decide whether it would still pass if the code were wrong. Look for:
    - tests with no assertions, or assertions that cannot fail (`assert True`, `assert result is not None` on a value that is never `None`)
    - tests that only check that a function ran, or that mock the very function under test

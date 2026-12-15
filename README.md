@@ -6,7 +6,7 @@ An exercise to put to practice software development teamwork, subsystem communic
 | Subsystem | Directory | Port |
 |---|---|---|
 | Web app (Flask) | `web-app/` | 5001 on the host |
-| API (Flask) | `api/` | internal only |
+| Worker (Python) | `worker/` | internal only |
 | MongoDB | official `mongo:7` image | internal only |
 
 ## Run
@@ -29,16 +29,18 @@ docker compose down -v   # stop, delete data
 
 | Variable | Purpose |
 |---|---|
-| `MONGO_URI` | Connection string for the web app and API |
+| `MONGO_URI` | Full connection string (DSN) for the web app and the worker |
 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` | Account Mongo creates on first start; must match `MONGO_URI` |
 | `WEB_APP_PORT` | Host port for the web app |
+| `SECRET_KEY` | Signs the web app's session cookies; use a long random string on the server |
+| `ALLOW_PRIVATE_TARGETS` | `true` lets the worker check local addresses (development only); keep `false` on the server |
 | `DOCKERHUB_USERNAME` | Docker Hub account that holds the images |
 
 Use only letters and digits in the password, or percent-encode it in `MONGO_URI`. If you change the credentials after the first run, use `down -v` (this deletes the data): Mongo only applies them to an empty volume.
 
 ## Test and lint
 
-Requires Python 3.12. Run from `api/` or `web-app/`:
+Requires Python 3.12. Run from `worker/` or `web-app/`:
 
 ```bash
 python3.12 -m venv .venv

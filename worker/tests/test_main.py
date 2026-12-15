@@ -1,4 +1,4 @@
-"""Tests for the API service."""
+"""Tests for the worker service."""
 
 import mongomock
 import pytest
@@ -50,3 +50,37 @@ def test_create_app_connects_using_mongo_uri(monkeypatch):
 
     assert main.get_database().name == "envdb"
     assert main.create_app() is not None
+
+
+def test_main_registers_signal_handlers_and_stops(monkeypatch):
+    """The idle loop handles SIGTERM and SIGINT and exits once stopped."""
+    handlers = {}
+    monkeypatch.setattr(
+        main.signal,
+        "signal",
+        lambda number, handler: handlers.update({number: handler}),
+    )
+    stop = main.threading.Event()
+    stop.set()
+
+    main.main(stop)
+
+    assert set(handlers) == {main.signal.SIGTERM, main.signal.SIGINT}
+
+
+def test_signal_handler_sets_stop_event(monkeypatch):
+    """A termination signal sets the stop event."""
+    handlers = {}
+    monkeypatch.setattr(
+        main.signal,
+        "signal",
+        lambda number, handler: handlers.update({number: handler}),
+    )
+    stop = main.threading.Event()
+    stop.set()
+    main.main(stop)
+    stop.clear()
+
+    handlers[main.signal.SIGTERM](main.signal.SIGTERM, None)
+
+    assert stop.is_set()

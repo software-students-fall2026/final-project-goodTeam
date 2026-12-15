@@ -1,6 +1,8 @@
-"""API service that writes dummy items to MongoDB."""
+"""Worker placeholder: a dummy items endpoint and an idle entry point."""
 
 import os
+import signal
+import threading
 from datetime import datetime, timezone
 
 from flask import Flask, jsonify, request
@@ -34,3 +36,16 @@ def create_app(database=None):
         return jsonify(id=str(result.inserted_id)), 201
 
     return app
+
+
+def main(stop=None):
+    """Idle until SIGTERM or SIGINT; task A6 replaces this with the real loop."""
+    stop = stop if stop is not None else threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    while not stop.wait(10):
+        pass
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "first_saved": "2026-12-15T12:36:59+00:00",
+  "branches": [
+    "main"
+  ],
+  "tool": "claude",
+  "session_id": "794cec47-4aa9-4bb5-9cdc-3df42e660ac5",
+  "git_user_name": "sanay-d-nyu",
+  "git_user_email": "sd5113@nyu.edu",
+  "repository_url": "git@github-school:software-students-fall2026/final-project-goodTeam.git",
+  "last_saved": "2026-12-15T12:36:59+00:00",
+  "last_event": "Stop",
+  "source_file": "794cec47-4aa9-4bb5-9cdc-3df42e660ac5.jsonl",
+  "source_sha256": "dc3e2e133e1a59086eb9934d7620703741875603cea38a1bdbd87b679ca97852",
+  "copy": {
+    "records": 685,
+    "skipped": 240,
+    "shortened": 54,
+    "redacted": 0,
+    "unreadable": 0,
+    "limits": [
+      4000,
+      1500
+    ]
+  },
+  "saves": 1
+}

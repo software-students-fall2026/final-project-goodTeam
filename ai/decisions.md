@@ -129,3 +129,27 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** (1) Put it in `monitors.py`, as `docs/work-division.md` section 5 says. (2) Its own module (chosen).
 - **Why this one:** It separates validation from the routes, and it avoids a conflict with B1, which creates `monitors.py` and is not merged yet.
 - **Source:** jialiangcao's answers in this Claude Code session (issue #14).
+
+## Do A1 (rename api to worker) ourselves, as its own pull request before B1
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided) with Claude Code (claude-sonnet-5-5), which proposed the plan.
+- **What and why:** The agent working on workstream B also does task A1 (issue #2): rename `api/` to `worker/`, rename the workflow, and add `SECRET_KEY` and `ALLOW_PRIVATE_TARGETS` to compose and `env.example`. The B1 skeleton needs `SECRET_KEY` to be passed to the web app, and A1 had not been started. This crosses the "do not edit another workstream's files" rule in `AGENTS.md` only because the human told the agent to.
+- **Options considered:** Wait for workstream A to do A1; make A1 the first commits of the B1 branch; a separate pull request (chosen, recommended by the agent). The human's request was "include it as a commit or something before B1" and the human approved the plan with the separate pull request.
+- **Why this one:** The agent's reason: the rename is mechanical and easy to review on its own. The human did not give a reason for taking A1 over beyond B1 needing it. The sources do not say whether the owner of workstream A agrees.
+- **Source:** the human's request in the session on 2026-12-15; `docs/work-division.md` section 3 (A1).
+
+## Worker placeholder that idles until A6
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed it in the plan; sanay-d-nyu approved the plan.
+- **What and why:** `worker/app/main.py` gets a `main()` that waits and exits on SIGTERM or SIGINT, run by `python -m app.main`. Task A1 requires that command in the Dockerfile, but the placeholder code only defines a Flask app, so the container would start, exit at once and restart in a loop under compose until A6 writes the real loop.
+- **Options considered:** Leave the placeholder and accept the restart loop; add a small idle entry point (chosen). The sources record no others.
+- **Why this one:** The agent's reason: compose and the workflow stay healthy with the placeholder. A6 replaces `main()`.
+- **Source:** `docs/work-division.md` (A1, A6); `worker/Dockerfile`.
+
+## Require SECRET_KEY, with compose refusing to start without it
+
+- **Date and who:** 2026-12-15, sanay-d-nyu chose among options the agent listed; Claude Code (claude-sonnet-5-5) implemented it.
+- **What and why:** `docker-compose.yml` passes `SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}` to the web app, so the stack fails to start with a clear message when it is unset. `env.example` has the dummy value `change-me`. The web app (task B1) will also fail fast without it. The Droplet's `.env` needs a real value before the web app is deployed.
+- **Options considered:** Require it and land A1 first (chosen); require it and let B1 add the compose line; use a random per-process key when unset, with a warning. The human picked the first option and gave no further reason.
+- **Why this one:** Chosen by the human. The agent noted that the fallback hides a missing key and that sessions would reset on restart.
+- **Source:** the human's answer to the agent's question on 2026-12-15.

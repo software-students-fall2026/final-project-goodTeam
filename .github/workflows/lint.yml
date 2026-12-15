@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        subdir: [api, web-app]
+        subdir: [worker, web-app]
     defaults:
       run:
         working-directory: ${{ matrix.subdir }}
