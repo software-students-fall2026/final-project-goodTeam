@@ -114,6 +114,14 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Leave the tests as a local command only; add a step to `lint.yml`; a separate workflow (chosen). The agent's stated reason for the separate workflow is the one above. No reason was recorded for rejecting the `lint.yml` step beyond that the hook is not a service.
 - **Why this one:** The tests were not run by any workflow before this. The workflow installs only `pytest` and uses Python 3.12 like the other workflows. It does not run `black` or `pylint` on the hook files (the tests' fixtures would need a pylint exception).
 
+## Monitor database logic in `monitor_store.py`
+
+- **Date and who:** 2026-12-14, jialiangcao (supervising) with Claude Code (claude-opus-5-5). The agent proposed the module and its functions and the human approved the plan; the three behaviour choices below were the human's answers to the agent's questions.
+- **What and why:** The database work for C2–C4 (create with the limit of 5, edit, pause and resume, delete with its checks and incidents) lives in `web-app/app/monitor_store.py` as plain functions that take `database`, `owner_id` and, where needed, `now`. Every write filters on both the monitor's `_id` and `owner_id`, and only the four form fields are copied from the form. The routes in `monitors.py` will call these once B1 is merged.
+- **Options considered:** (1) Write the logic inside the routes in `monitors.py`. (2) A separate module (chosen). For editing: reset `next_check_at` to now, or keep the existing schedule (chosen). For resuming: only clear `paused`, or also set `next_check_at` to now (chosen). For `owner_id`: store the session's string, or an `ObjectId` like `users._id` (chosen).
+- **Why this one:** A separate module can be written and tested with `mongomock` now, without waiting for B1's skeleton, and keeps the routes short; this was the agent's reason, approved by the human. Editing keeps the schedule because, in jialiangcao's words, resetting it is "like setting an alarm for the future and it going off instantly". Resuming checks right away and `owner_id` is an `ObjectId`: the human chose the agent's recommended options (fresh status on the dashboard soon after resuming; the same type as `users._id`) without giving further reasons. The `owner_id` type still needs confirming with sanay-d-nyu, since B1's `owned_monitor_or_404` compares against it.
+- **Source:** jialiangcao's answers and plan approval in this Claude Code session (issues #15, #16, #17).
+
 ## Monitor form validation in its own module
 
 - **Date and who:** 2026-12-14, jialiangcao (supervising) with Claude Code (claude-opus-5-5). The human made the decision; the agent proposed the function's shape and the human approved it.
