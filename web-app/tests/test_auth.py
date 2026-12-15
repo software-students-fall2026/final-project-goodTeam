@@ -384,3 +384,109 @@ def test_logout_when_logged_out_is_harmless(client):
 
     assert response.status_code == 302
     assert response.headers["Location"] == "/login"
+
+
+def error_tag(body, element_id):
+    """Return the opening tag of the error paragraph with the given id."""
+    start = body.index(f'<p class="error" id="{element_id}"')
+    return body[start : body.index(">", start) + 1]
+
+
+@pytest.mark.parametrize("path", ["/register", "/login"])
+def test_forms_turn_off_browser_validation_popups(client, path):
+    """The forms opt out of the browser's own bubbles and load the page script."""
+    body = client.get(path).data.decode()
+
+    assert "novalidate" in body
+    assert "data-validate" in body
+    assert "/static/form-errors.js" in body
+    for attribute in (" required", "minlength=", "maxlength=", " pattern="):
+        assert attribute not in body
+
+
+@pytest.mark.parametrize("path", ["/register", "/login"])
+def test_error_text_is_hidden_until_something_is_wrong(client, path):
+    """Every error paragraph starts hidden on a fresh form."""
+    body = client.get(path).data.decode()
+
+    assert body.count('class="error"') >= 2
+    for tag in body.split("<p ")[1:]:
+        if tag.startswith('class="error"'):
+            assert " hidden" in tag.split(">")[0]
+
+
+def test_register_errors_are_shown_above_their_own_field(client):
+    """A server-side error is visible, sits above its field and clears on edit."""
+    body = register(client, username="a b", password="pw").data.decode()
+
+    for name, message in (
+        ("username", auth.USERNAME_ERROR),
+        ("password", auth.PASSWORD_ERROR),
+    ):
+        tag = error_tag(body, f"{name}-error")
+        assert " hidden" not in tag
+        assert f'data-clear-on="{name}"' in tag
+        assert body.index(f'id="{name}-error"') < body.index(f'id="{name}"')
+        assert message in body
+
+
+def test_register_only_shows_the_error_for_the_wrong_field(client):
+    """A valid username keeps its error hidden while the password error shows."""
+    body = register(client, password="pw").data.decode()
+
+    assert " hidden" in error_tag(body, "username-error")
+    assert " hidden" not in error_tag(body, "password-error")
+
+
+def test_register_page_carries_the_rules_the_script_checks(client):
+    """The script gets its rules and messages from the server's own constants."""
+    body = client.get("/register").data.decode()
+
+    assert f'data-pattern="{auth.USERNAME_PATTERN.pattern}"' in body
+    assert f'data-min-length="{auth.MIN_PASSWORD_LENGTH}"' in body
+    assert f'data-message="{auth.USERNAME_ERROR}"' in body
+    assert f'data-message="{auth.PASSWORD_ERROR}"' in body
+
+
+def test_login_error_is_above_the_fields_and_clears_on_either_edit(client):
+    """The generic login error shows first and clears when either field changes."""
+    body = log_in(client, "nobody", "wrong password").data.decode()
+
+    tag = error_tag(body, "login-error")
+    assert " hidden" not in tag
+    assert 'data-clear-on="username password"' in tag
+    assert auth.LOGIN_ERROR in body
+    assert body.index('id="login-error"') < body.index('id="username"')
+
+
+def test_login_page_has_per_field_messages_for_the_script(client):
+    """Empty login fields get their own message from the script."""
+    body = client.get("/login").data.decode()
+
+    assert 'data-message="Enter your username."' in body
+    assert 'data-message="Enter your password."' in body
+    assert " hidden" in error_tag(body, "login-error")
+
+
+def test_static_files_are_served(client):
+    """The form script and the stylesheet are reachable."""
+    script = client.get("/static/form-errors.js")
+    css = client.get("/static/style.css")
+
+    assert script.status_code == 200
+    assert b"data-validate" in script.data
+    assert css.status_code == 200
+    assert b".error" in css.data
+    assert b"[hidden]" in css.data
+    script.close()
+    css.close()
+
+
+@pytest.mark.parametrize("path", ["/register", "/login"])
+def test_every_input_is_marked_required_for_the_script(client, path):
+    """Both fields on each form are checked by the page script."""
+    body = client.get(path).data.decode()
+
+    for field in ("username", "password"):
+        start = body.index(f'<input id="{field}"')
+        assert "data-required" in body[start : body.index(">", start)]

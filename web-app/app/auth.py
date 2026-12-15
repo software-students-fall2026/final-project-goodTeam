@@ -12,6 +12,8 @@ bp = Blueprint("auth", __name__)
 
 USERNAME_PATTERN = re.compile(r"[A-Za-z0-9_]{3,30}")
 MIN_PASSWORD_LENGTH = 8
+USERNAME_ERROR = "Use 3 to 30 characters: letters, digits and underscores only."
+PASSWORD_ERROR = f"Use at least {MIN_PASSWORD_LENGTH} characters for the password."
 LOGIN_ERROR = "Invalid username or password."
 UNKNOWN_USER_HASH = generate_password_hash("not-a-real-password")
 
@@ -20,14 +22,24 @@ def validate_registration(username, password):
     """Return a dict mapping field names to error messages (empty if valid)."""
     errors = {}
     if not USERNAME_PATTERN.fullmatch(username):
-        errors["username"] = (
-            "Use 3 to 30 characters: letters, digits and underscores only."
-        )
+        errors["username"] = USERNAME_ERROR
     if len(password) < MIN_PASSWORD_LENGTH:
-        errors["password"] = (
-            f"Use at least {MIN_PASSWORD_LENGTH} characters for the password."
-        )
+        errors["password"] = PASSWORD_ERROR
     return errors
+
+
+def render_register(errors, username, status=200):
+    """Render the sign-up form with the rules the page script checks."""
+    html = render_template(
+        "register.html",
+        errors=errors,
+        username=username,
+        username_pattern=USERNAME_PATTERN.pattern,
+        username_error=USERNAME_ERROR,
+        min_password_length=MIN_PASSWORD_LENGTH,
+        password_error=PASSWORD_ERROR,
+    )
+    return html, status
 
 
 def start_session(user_id):
@@ -48,7 +60,7 @@ def register():
     if current_user():
         return redirect("/dashboard")
     if request.method == "GET":
-        return render_template("register.html", errors={}, username="")
+        return render_register({}, "")
 
     username = request.form.get("username", "")
     password = request.form.get("password", "")
@@ -68,7 +80,7 @@ def register():
             start_session(result.inserted_id)
             flash(f"Welcome, {username}!", "success")
             return redirect("/dashboard")
-    return render_template("register.html", errors=errors, username=username), 400
+    return render_register(errors, username, 400)
 
 
 @bp.route("/login", methods=["GET", "POST"])

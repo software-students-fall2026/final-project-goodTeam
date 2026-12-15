@@ -1,0 +1,8 @@
+.error {
+  color: #c62828;
+  margin: 0.25rem 0;
+}
+
+[hidden] {
+  display: none !important;
+}

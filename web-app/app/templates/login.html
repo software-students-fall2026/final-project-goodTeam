@@ -2,19 +2,26 @@
 {% block title %}Log in - PulseCheck{% endblock %}
 {% block content %}
   <h1>Log in</h1>
-  <form method="post" action="/login" class="card">
-    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login" class="card" novalidate data-validate>
+    <p class="error" id="login-error" data-clear-on="username password" role="alert"{% if not error %} hidden{% endif %}>{{ error }}</p>
     <div class="form-field">
       <label for="username">Username</label>
-      <input id="username" name="username" value="{{ username }}" required
-             autocomplete="username" autofocus>
+      <p class="error" id="username-error" data-clear-on="username" role="alert" hidden></p>
+      <input id="username" name="username" value="{{ username }}"
+             autocomplete="username" autofocus
+             data-required data-message="Enter your username.">
     </div>
     <div class="form-field">
       <label for="password">Password</label>
-      <input id="password" name="password" type="password" required
-             autocomplete="current-password">
+      <p class="error" id="password-error" data-clear-on="password" role="alert" hidden></p>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password"
+             data-required data-message="Enter your password.">
     </div>
     <button class="btn" type="submit">Log in</button>
   </form>
   <p class="muted">New here? <a href="/register">Create an account</a></p>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='form-errors.js') }}" defer></script>
 {% endblock %}
