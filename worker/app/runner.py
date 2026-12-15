@@ -22,13 +22,21 @@ def ensure_indexes(database):
 
 
 def process_monitor(database, monitor, now, check):
-    """Schedule the next check of a monitor, then check it and store the result."""
+    """Schedule the next check of a monitor, then check it, store and log the result."""
     next_check_at = now + timedelta(seconds=monitor["interval_seconds"])
     database.monitors.update_one(
         {"_id": monitor["_id"]}, {"$set": {"next_check_at": next_check_at}}
     )
     result = check(monitor["url"], monitor["expected_status"])
     record_result(database, monitor, result, now)
+    logger.info(
+        "Checked monitor %s: %s, status %s, %s ms, error: %s",
+        monitor["_id"],
+        "ok" if result["ok"] else "failed",
+        result["status_code"],
+        result["response_ms"],
+        result["error"],
+    )
 
 
 def run_once(database, now, check=check_url):
