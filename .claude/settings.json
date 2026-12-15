@@ -71,10 +71,6 @@
       "Edit(/.cursor/**)",
       "Edit(/.githooks/**)",
       "Edit(/ai/transcripts/**)",
-      "Bash(gh pr merge*)",
-      "Bash(gh pr review*--approve*)",
-      "Bash(gh pr review*-a)",
-      "Bash(gh pr review*-a *)",
       "Bash(gh repo delete*)",
       "Bash(gh issue delete*)",
       "Bash(gh project delete*)"
