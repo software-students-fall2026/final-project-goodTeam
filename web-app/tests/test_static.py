@@ -22,7 +22,7 @@ CONTRACT_SELECTORS = [
     ".error-page",
     ".error-code",
 ]
-MODULES = ["tokens", "base", "layout", "nav", "components", "pages"]
+MODULES = ["tokens", "base", "layout", "nav", "components", "menu", "pages"]
 HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
 
@@ -179,7 +179,7 @@ def test_nav_links_are_rounded_buttons_with_hover_animation(static):
     nav = read_css(static, "nav")
     base = read_css(static, "base")
 
-    pill = rule_body(nav, ".nav-link,\n.nav-button,\n.nav-user")
+    pill = rule_body(nav, ".nav-link,\n.nav-button")
     assert "border-radius: var(--radius-pill)" in pill
     assert "translateY(-1px)" in rule_body(nav, ".nav-link:hover,\n.nav-button:hover")
     assert "transition:" in rule_body(nav, ".nav-link,\n.nav-button")
@@ -199,7 +199,7 @@ def test_theme_toggle_is_in_the_nav_and_hidden_until_the_script_runs(client):
     """The toggle button exists on every page but is hidden without JavaScript."""
     body = client.get("/login").data.decode()
 
-    start = body.index('<button class="nav-button" id="theme-toggle"')
+    start = body.index('<button class="menu-item" id="theme-toggle"')
     tag = body[start : body.index(">", start)]
     assert "hidden" in tag
     assert 'aria-pressed="false"' in tag
@@ -226,15 +226,12 @@ def test_confirm_script_only_blocks_the_submit_when_the_user_cancels(client):
     assert f"{guard}\n      event.preventDefault();\n    }}" in script
 
 
-def test_nav_marks_the_current_page_and_the_call_to_action(client):
-    """The current page is highlighted for assistive tech, and Register stands out."""
+def test_menu_marks_the_current_page(client):
+    """The current page is marked in the menu for assistive tech."""
     body = client.get("/register").data.decode()
 
-    assert (
-        'class="nav-link nav-link--primary" href="/register" aria-current="page"'
-        in body
-    )
-    assert 'class="nav-link" href="/login">Log in</a>' in body
+    assert 'class="menu-item" href="/register" aria-current="page"' in body
+    assert 'class="menu-item" href="/login">Log in</a>' in body
 
 
 def test_form_pages_use_the_centred_wrapper(client):
@@ -245,3 +242,85 @@ def test_form_pages_use_the_centred_wrapper(client):
         assert '<section class="narrow">' in body
         assert body.index('<section class="narrow">') < body.index("<h1>")
         assert body.index("<h1>") < body.index('class="card"')
+
+
+def nav_markup(body):
+    """Return the header nav, split into its top-level part and its menu."""
+    nav = body[body.index('<nav class="nav">') : body.index("</nav>")]
+    menu_start = nav.index('<details class="menu"')
+    return nav[:menu_start], nav[menu_start:]
+
+
+def test_only_dashboard_and_demo_are_top_level_links(client, database, login):
+    """Everything else lives in the hamburger menu, not the bar."""
+    login(client, database)
+
+    top, menu = nav_markup(client.get("/page").data.decode())
+
+    assert re.findall(r'href="([^"]+)"', top) == ["/dashboard", "/demo/flaky"]
+    assert re.findall(r'href="([^"]+)"', menu) == ["/settings"]
+    assert 'action="/logout"' in menu
+    assert 'id="theme-toggle"' in menu
+
+
+def test_logged_out_nav_has_no_top_level_links(client):
+    """Visitors see only the menu, with log in and register inside it."""
+    top, menu = nav_markup(client.get("/login").data.decode())
+
+    assert "href=" not in top
+    assert re.findall(r'href="([^"]+)"', menu) == ["/login", "/register"]
+    assert "/settings" not in menu
+    assert "/logout" not in menu
+
+
+def test_menu_button_is_labelled_and_the_icon_is_decorative(client):
+    """The hamburger has an accessible name and its icon is hidden from readers."""
+    _, menu = nav_markup(client.get("/login").data.decode())
+
+    assert '<summary class="nav-button menu-button" aria-label="Open menu">' in menu
+    assert '<span class="menu-icon" aria-hidden="true"></span>' in menu
+
+
+def test_settings_link_is_marked_when_on_the_settings_page(client, database, login):
+    """The menu marks Settings as the current page."""
+    login(client, database)
+
+    body = client.get("/settings").data.decode()
+
+    assert 'href="/settings" aria-current="page"' in body
+
+
+def test_menu_script_closes_on_escape_and_outside_click(client):
+    """The script closes the open menu for Escape and for clicks elsewhere."""
+    script = fetch(client, "/static/menu.js")
+
+    assert 'getElementById("site-menu")' in script
+    assert '"Escape"' in script
+    assert "menu.contains(event.target)" in script
+    assert "menu.open = false" in script
+    assert "summary" in script
+    assert '/static/menu.js" defer' in client.get("/login").data.decode()
+
+
+def test_menu_is_a_floating_panel_that_does_not_move_the_page(static):
+    """The panel is positioned under the button, above the page, and animated."""
+    menu = read_css(static, "menu")
+
+    assert "position: relative" in rule_body(menu, ".menu")
+    panel = rule_body(menu, ".menu-panel")
+    assert "position: absolute" in panel
+    assert "z-index" in panel
+    assert "right: 0" in panel
+    assert "animation: menu-in" in panel
+    assert "@keyframes menu-in" in menu
+    assert "display: none" in rule_body(menu, ".menu-item[hidden]")
+    assert "display: none" in rule_body(menu, ".menu-button::-webkit-details-marker")
+
+
+def test_form_script_can_check_that_two_fields_match(client):
+    """The form script supports data-match for the password confirmation."""
+    script = fetch(client, "/static/form-errors.js")
+
+    assert "field.dataset.match" in script
+    assert "field.form.elements[field.dataset.match]" in script
+    assert "other.value !== value" in script

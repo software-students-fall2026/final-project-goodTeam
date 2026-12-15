@@ -10,6 +10,12 @@
     if (field.dataset.minLength && value.length < Number(field.dataset.minLength)) {
       return message;
     }
+    if (field.dataset.match && field.form) {
+      var other = field.form.elements[field.dataset.match];
+      if (other && other.value !== value) {
+        return message;
+      }
+    }
     if (field.dataset.pattern) {
       var whole = new RegExp("^(?:" + field.dataset.pattern + ")$");
       if (!whole.test(value)) {

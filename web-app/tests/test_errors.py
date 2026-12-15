@@ -113,7 +113,7 @@ def test_logged_in_error_page_shows_the_user_nav(client, database, login):
 
     body = client.get("/nope").data.decode()
 
-    assert '<span class="nav-user">sam</span>' in body
+    assert '<strong class="menu-user">sam</strong>' in body
     assert 'href="/dashboard"' in body
     assert 'action="/logout"' in body
     assert 'href="/login"' not in body

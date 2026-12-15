@@ -6,7 +6,7 @@ from flask import Flask, render_template
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from app import auth, demo, insights, monitors
+from app import account, auth, demo, insights, monitors
 from app.common import current_user
 
 
@@ -40,7 +40,7 @@ def create_app(database=None):
     app.config["DATABASE"] = database if database is not None else connect_database()
     app.config["DATABASE"].users.create_index("username", unique=True)
 
-    for module in (auth, monitors, insights, demo):
+    for module in (auth, account, monitors, insights, demo):
         app.register_blueprint(module.bp)
     app.context_processor(template_user)
     for code in (404, 405, 500):

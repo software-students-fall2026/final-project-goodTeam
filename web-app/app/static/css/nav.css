@@ -31,8 +31,7 @@
 }
 
 .nav-link,
-.nav-button,
-.nav-user {
+.nav-button {
   display: inline-flex;
   align-items: center;
   padding: 0.45rem 0.95rem;
@@ -40,16 +39,11 @@
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.2;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   text-decoration: none;
-}
-
-.nav-link,
-.nav-button {
   color: var(--text);
   background: var(--surface-alt);
-  border-color: var(--border);
   cursor: pointer;
   transition:
     background-color var(--transition),
@@ -91,17 +85,6 @@
   color: var(--on-primary);
   background: var(--primary-hover);
   border-color: var(--primary-hover);
-}
-
-.nav-user {
-  color: var(--muted);
-  background: transparent;
-  border-color: var(--border);
-}
-
-.inline-form {
-  display: inline;
-  margin: 0;
 }
 
 @media (max-width: 640px) {

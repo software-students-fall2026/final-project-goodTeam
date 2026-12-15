@@ -1,5 +1,6 @@
 """Helpers shared by every part of the web app."""
 
+import hashlib
 from datetime import datetime, timezone
 from functools import wraps
 
@@ -28,6 +29,20 @@ def parse_object_id(value):
         return None
 
 
+def session_fingerprint(user):
+    """Return a short value that changes whenever the user's password changes."""
+    password_hash = user.get("password_hash", "")
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
+
+
+def start_session(user):
+    """Replace the session with a fresh one for the given user document."""
+    session.clear()
+    session["user_id"] = str(user["_id"])
+    session["fingerprint"] = session_fingerprint(user)
+    g.pop("current_user", None)
+
+
 def current_user():
     """Return the logged-in user's document, or None."""
     if "current_user" not in g:
@@ -35,6 +50,9 @@ def current_user():
         user = None
         if user_id is not None:
             user = get_database().users.find_one({"_id": user_id})
+        if user and user.get("password_hash"):
+            if session.get("fingerprint") != session_fingerprint(user):
+                user = None
         g.current_user = user
     return g.current_user
 
