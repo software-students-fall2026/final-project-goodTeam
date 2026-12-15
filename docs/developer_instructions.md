@@ -56,11 +56,13 @@ For teammates who have read `instructions-agentic.md` but have not seen this set
    git push
    ```
 
-10. Open the PR against the team repo, with all six template sections filled in:
+10. The agent gives you steps to verify the work (run the tests, read the diff, click through the app). Do them, then tell the agent what you checked. It writes "Human verification" from your answer, pushes and opens the PR against the team repo with all six template sections filled in. Claude Code still asks you to approve `git push` and `gh pr create`. By hand, the command is:
 
    ```bash
    gh pr create --repo software-students-fall2026/final-project-goodTeam --base main
    ```
+
+   For a stacked PR, use the branch below it as `--base`.
 
 11. A teammate reviews it (see below). Fix what they find.
 12. Merge with a merge commit, not squash (a human does this).

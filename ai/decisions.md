@@ -164,3 +164,11 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **What and why:** `requests` is dropped from `web-app/requirements.txt`. It was only used to post items to the old `api` service, which is gone.
 - **Options considered:** Keep it in case it is needed later (rejected: unused dependencies; the worker, not the web app, makes HTTP checks).
 - **Why this one:** Nothing in `web-app/app` or its tests imports it any more (checked with `grep -rn requests app tests`).
+
+## Pull request flow: the human confirms verification, then the agent opens the pull request
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided) with Claude Code (claude-sonnet-5-5).
+- **What and why:** Before opening a pull request, the agent gives the human steps to verify the work and waits for them to say they have done it. The agent then writes the "Human verification" section from what the human says they checked, pushes and opens the pull request without asking again in chat (the permission prompts remain). The agent may also commit the human's transcript files, but never edits them. The human found it pointless to complete a checklist and then restate it in the pull request.
+- **Options considered:** Leave "Human verification" as `TODO` for the human to fill in (the earlier practice); remove the section (the human's first instruction; the agent pointed out that `instructions-agentic.md` lines 141–148 require it, so it was not removed); keep it and fill it from the human's confirmation (chosen by the human).
+- **Why this one:** It keeps the course-required section while sparing the human from writing it twice. The wording of the section is the agent's, from the human's own account.
+- **Source:** the human's messages on 2026-12-15; `instructions-agentic.md` lines 141–148.
