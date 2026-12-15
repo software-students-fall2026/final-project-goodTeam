@@ -137,3 +137,30 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Require it and land A1 first (chosen); require it and let B1 add the compose line; use a random per-process key when unset, with a warning. The human picked the first option and gave no further reason.
 - **Why this one:** Chosen by the human. The agent noted that the fallback hides a missing key and that sessions would reset on restart.
 - **Source:** the human's answer to the agent's question on 2026-12-15.
+
+## Stack the pull requests on each other
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided); Claude Code (claude-sonnet-5-5) described the consequences.
+- **What and why:** Workstream B and A1 go up as six pull requests in a chain: `a1-rename-worker`, `b1-skeleton`, `b2-accounts`, `b3-b4-styling-errors`, `b5-seed`, `b6-readme`. Each branch is created from the one before, and each pull request's base is the previous branch. GitHub then shows only that pull request's own changes.
+- **Options considered:** Every pull request branching from `main` and waiting for the previous one to merge (the earlier plan, with B2 and B5 in parallel); stacking (chosen).
+- **Why this one:** The human's request; no reason was given beyond the series being obvious on GitHub. Consequences the agent pointed out: merge bottom to top with merge commits (no rebase); `web-app.yml` and `worker.yml` only run on pull requests into `main`, so the upper pull requests get only `lint.yml` and `hooks.yml` until they are retargeted; `AGENTS.md` says `--base main`, which does not apply to stacked pull requests.
+
+## Web app skeleton: shared helpers and test fixtures (B1)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan in `docs/work-division.md` terms but has not yet reviewed the code. These choices are the agent's.
+- **What and why:** `web-app/app/common.py` has the shared helpers named in `docs/work-division.md`. Choices the work-division text did not fix:
+  - `utcnow()` returns a naive UTC datetime, because Mongo and `mongomock` return naive datetimes and comparing naive with aware ones raises an error.
+  - `monitors.owner_id` is the user's `_id` ObjectId (not the string in the session), and `owned_monitor_or_404` queries by it. Workstream C must store `owner_id` the same way.
+  - `login_required` redirects to the literal path `/login`, and the nav in `base.html` uses literal paths, so the skeleton does not fail while the routes do not exist yet.
+  - `login(client, database)` is provided as a pytest fixture that returns the function, so other tests do not import from `conftest.py`.
+  - `create_app` fails fast without `SECRET_KEY` (see the earlier decision), and `get_database()` in `main.py` is renamed `connect_database()` because `common.get_database()` now has the contract name.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none.
+- **Why this one:** Follows the contract in `docs/work-division.md` section 2 and keeps the skeleton importable before the other blueprints exist.
+- **Source:** `docs/work-division.md` section 2; `docs/implementation-plan.md` section 3.
+
+## Remove `requests` from the web app
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5), within the plan the human approved.
+- **What and why:** `requests` is dropped from `web-app/requirements.txt`. It was only used to post items to the old `api` service, which is gone.
+- **Options considered:** Keep it in case it is needed later (rejected: unused dependencies; the worker, not the web app, makes HTTP checks).
+- **Why this one:** Nothing in `web-app/app` or its tests imports it any more (checked with `grep -rn requests app tests`).
