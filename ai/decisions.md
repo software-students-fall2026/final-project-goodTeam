@@ -280,3 +280,13 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Not changed:** the permission rules in `.claude/settings.json` that block `gh pr merge` and `gh pr review --approve` (existing entries, which agents must not edit), and the read-only `pr-reviewer` and `test-auditor` agents. So an agent can post a review comment, but the human runs the approve and merge commands.
 - **Options considered:** none were given by the human, and the agent did not offer any.
 - **Source:** `instructions-agentic.md`, "Pull request reviews".
+
+## Accepted risks in the worker's HTTP check: DNS rebinding and proxy variables (review of A3, PR #40)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (reviewer of PR #40, accepted both risks) with Claude Code (claude-sonnet-5-5), whose review agent found them and which wrote this entry from the human's decision. The author of A3 is yeefeizhao.
+- **What:** two weaknesses in `worker/app/checker.py` are accepted and left as they are.
+  - **DNS rebinding:** `check_url` validates the hostname with `getaddrinfo`, and `requests` then resolves it again to connect. A hostname with a very short TTL could answer with a public address for the check and with a private one for the connection.
+  - **Proxy variables:** `requests` honours `HTTP_PROXY` and `HTTPS_PROXY` (`trust_env` is on). If one were ever set in the worker container, connections would go through the proxy and the check would not see the real destination. `docker-compose.yml` sets none today.
+- **Options considered:** the review agent listed mitigations: connect to the validated IP with a Host header or a custom adapter for the first, and a `Session` with `trust_env=False` for the second. The human chose to accept both. Their stated reason: the risk is acceptable for the scope of this app.
+- **Why it matters:** with `ALLOW_PRIVATE_TARGETS` off, which is the setting for the deployed worker, these are the remaining ways a monitored URL could reach an internal address. Revisit both if the worker ever runs somewhere with a metadata service, a proxy or other internal services.
+- **Source:** the review of PR #40 on 2026-12-15 and the human's decision in the same session.
