@@ -169,3 +169,38 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** For validation: check the URL as typed, or the normalised one (chosen). For the timeout: 10 seconds per hop, or one shared budget (chosen). `requests` comes from the existing plan; no other HTTP library was weighed here.
 - **Why this one:** The agent's reasons: `urlsplit` and `requests` read an address such as `http://127.0.0.1\@example.com/` as different hosts, so checking the typed URL would let it reach an internal address. Checks run one after another, so a slow chain of redirects would hold up every other monitor.
 - **Source:** `docs/implementation-plan.md` section 1 and section 4, step 3; `docs/work-division.md` (A3); `worker/tests/test_check_url.py`.
+
+## Stack the pull requests on each other
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided); Claude Code (claude-sonnet-5-5) described the consequences.
+- **What and why:** Workstream B and A1 go up as six pull requests in a chain: `a1-rename-worker`, `b1-skeleton`, `b2-accounts`, `b3-b4-styling-errors`, `b5-seed`, `b6-readme`. Each branch is created from the one before, and each pull request's base is the previous branch. GitHub then shows only that pull request's own changes.
+- **Options considered:** Every pull request branching from `main` and waiting for the previous one to merge (the earlier plan, with B2 and B5 in parallel); stacking (chosen).
+- **Why this one:** The human's request; no reason was given beyond the series being obvious on GitHub. Consequences the agent pointed out: merge bottom to top with merge commits (no rebase); `web-app.yml` and `worker.yml` only run on pull requests into `main`, so the upper pull requests get only `lint.yml` and `hooks.yml` until they are retargeted; `AGENTS.md` says `--base main`, which does not apply to stacked pull requests.
+
+## Web app skeleton: shared helpers and test fixtures (B1)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan in `docs/work-division.md` terms but has not yet reviewed the code. These choices are the agent's.
+- **What and why:** `web-app/app/common.py` has the shared helpers named in `docs/work-division.md`. Choices the work-division text did not fix:
+  - `utcnow()` returns a naive UTC datetime, because Mongo and `mongomock` return naive datetimes and comparing naive with aware ones raises an error.
+  - `monitors.owner_id` is the user's `_id` ObjectId (not the string in the session), and `owned_monitor_or_404` queries by it. Workstream C must store `owner_id` the same way.
+  - `login_required` redirects to the literal path `/login`, and the nav in `base.html` uses literal paths, so the skeleton does not fail while the routes do not exist yet.
+  - `login(client, database)` is provided as a pytest fixture that returns the function, so other tests do not import from `conftest.py`.
+  - `create_app` fails fast without `SECRET_KEY` (see the earlier decision), and `get_database()` in `main.py` is renamed `connect_database()` because `common.get_database()` now has the contract name.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none.
+- **Why this one:** Follows the contract in `docs/work-division.md` section 2 and keeps the skeleton importable before the other blueprints exist.
+- **Source:** `docs/work-division.md` section 2; `docs/implementation-plan.md` section 3.
+
+## Remove `requests` from the web app
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5), within the plan the human approved.
+- **What and why:** `requests` is dropped from `web-app/requirements.txt`. It was only used to post items to the old `api` service, which is gone.
+- **Options considered:** Keep it in case it is needed later (rejected: unused dependencies; the worker, not the web app, makes HTTP checks).
+- **Why this one:** Nothing in `web-app/app` or its tests imports it any more (checked with `grep -rn requests app tests`).
+
+## Pull request flow: the human confirms verification, then the agent opens the pull request
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided) with Claude Code (claude-sonnet-5-5).
+- **What and why:** Before opening a pull request, the agent gives the human steps to verify the work and waits for them to say they have done it. The agent then writes the "Human verification" section from what the human says they checked, pushes and opens the pull request without asking again in chat (the permission prompts remain). The agent may also commit the human's transcript files, but never edits them. The human found it pointless to complete a checklist and then restate it in the pull request.
+- **Options considered:** Leave "Human verification" as `TODO` for the human to fill in (the earlier practice); remove the section (the human's first instruction; the agent pointed out that `instructions-agentic.md` lines 141–148 require it, so it was not removed); keep it and fill it from the human's confirmation (chosen by the human).
+- **Why this one:** It keeps the course-required section while sparing the human from writing it twice. The wording of the section is the agent's, from the human's own account.
+- **Source:** the human's messages on 2026-12-15; `instructions-agentic.md` lines 141–148.

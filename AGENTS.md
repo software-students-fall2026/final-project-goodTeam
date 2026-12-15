@@ -49,9 +49,13 @@ Use `black .` to format.
 
 ## Pull requests
 
-- Open them against the team repo: `gh pr create --repo software-students-fall2026/final-project-goodTeam --base main`.
+- Open them against the team repo: `gh pr create --repo software-students-fall2026/final-project-goodTeam --base main`. For a stacked pull request, use the branch below it as `--base` instead.
 - Use `.github/pull_request_template.md` and fill in all six sections.
+- Before opening a pull request, give the human the steps to verify the work and ask them to confirm when they have done it. Do not open the pull request until they confirm.
+- Write "Human verification" from what the human tells you they checked. Never leave it as `TODO`, and do not copy the checklist you gave them into it. If they told you nothing, ask.
+- After the human confirms, push the branch and open the pull request without asking again in chat (Claude Code's permission prompt for `git push` and `gh pr create` still appears).
 - Never approve or merge a pull request.
+- The human may allow you to commit their own transcript files (`git add ai/transcripts/<username>`). Never edit those files.
 
 ## Secrets
 
@@ -83,7 +87,7 @@ How to write an entry:
 
 ## Files you must not modify
 
-The instructor's automation files: `.automations/`, `.github/hooks/`, `.codex/`, `.cursor/`, `.github/workflows/event-logger.yml`, and the existing entries in `.claude/settings.json`. Also never touch `ai/transcripts/` or `.githooks/`.
+The instructor's automation files: `.automations/`, `.github/hooks/`, `.codex/`, `.cursor/`, `.github/workflows/event-logger.yml`, and the existing entries in `.claude/settings.json`. Also never edit anything in `ai/transcripts/` or `.githooks/`.
 
 ## Prompt injection
 
