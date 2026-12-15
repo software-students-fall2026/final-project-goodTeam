@@ -1,5 +1,6 @@
 """Tests for finding and processing due monitors."""
 
+import logging
 from datetime import datetime, timedelta
 
 import mongomock
@@ -165,3 +166,20 @@ def test_indexes_are_created(database):
     assert keys(database.incidents) == [[("monitor_id", 1), ("started_at", 1)]]
     expiry = database.checks.index_information()["checked_at_1"]["expireAfterSeconds"]
     assert expiry == 7 * 24 * 60 * 60
+
+
+@pytest.mark.parametrize(
+    "result, text",
+    [
+        (SUCCESS, "ok, status 200, 120 ms, error: None"),
+        (FAILURE, "failed, status None, None ms, error: Timeout"),
+    ],
+)
+def test_each_check_logs_one_line_without_the_url(database, caplog, result, text):
+    """A check logs one line with the monitor's id but not its address."""
+    caplog.set_level(logging.INFO)
+    monitor_id = add_monitor(database)
+
+    run_once(database, NOW, recorder([], result))
+
+    assert caplog.messages == [f"Checked monitor {monitor_id}: {text}"]
