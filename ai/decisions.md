@@ -272,3 +272,11 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Not done (and why it matters):** no email, so no password reset or email change; no rate limiting on the password prompts; no CSRF token, as in the rest of the app, which relies on `SameSite=Lax` (see the accounts entry). These are outside the course scope, and the project has no email service.
 - **Checked:** unit tests (100% coverage), 17 hand-made breakages of the account code (the one that survived, an unscoped password update, got a new test), the two scripts run against a fake page in Node (not committed), and screenshots of the menu and settings page at 1000 and 360 px wide.
 - **Source:** the human's request on 2026-12-15.
+
+## Agent reviews allowed, matching the course rules (AGENTS.md)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (asked for the change) with Claude Code (claude-sonnet-5-5), which wrote the wording. The human asked for the rules to match the course spec and said agent reviews are fine.
+- **What:** `AGENTS.md` no longer says agents never approve or review. Agent reviews are allowed under the reviewer's own login, labelled AI-generated, with the supervising teammate named. An approving review needs the teammate's own note and the review-session transcript links. Agents approve or merge only when the supervising teammate explicitly asks and the PR is by a different teammate; no one approves their own or their own agents' PRs. `docs/developer_instructions.md` and `CLAUDE.md` say the same.
+- **Not changed:** the permission rules in `.claude/settings.json` that block `gh pr merge` and `gh pr review --approve` (existing entries, which agents must not edit), and the read-only `pr-reviewer` and `test-auditor` agents. So an agent can post a review comment, but the human runs the approve and merge commands.
+- **Options considered:** none were given by the human, and the agent did not offer any.
+- **Source:** `instructions-agentic.md`, "Pull request reviews".
