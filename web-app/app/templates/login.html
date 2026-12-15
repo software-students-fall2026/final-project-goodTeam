@@ -1,19 +1,20 @@
 {% extends "base.html" %}
+{% from "_forms.html" import field_error %}
 {% block title %}Log in - PulseCheck{% endblock %}
 {% block content %}
   <h1>Log in</h1>
   <form method="post" action="/login" class="card" novalidate data-validate>
-    <p class="error" id="login-error" data-clear-on="username password" role="alert"{% if not error %} hidden{% endif %}>{{ error }}</p>
+    {{ field_error("login", error, "username password") }}
     <div class="form-field">
       <label for="username">Username</label>
-      <p class="error" id="username-error" data-clear-on="username" role="alert" hidden></p>
+      {{ field_error("username", None) }}
       <input id="username" name="username" value="{{ username }}"
              autocomplete="username" autofocus
              data-required data-message="Enter your username.">
     </div>
     <div class="form-field">
       <label for="password">Password</label>
-      <p class="error" id="password-error" data-clear-on="password" role="alert" hidden></p>
+      {{ field_error("password", None) }}
       <input id="password" name="password" type="password"
              autocomplete="current-password"
              data-required data-message="Enter your password.">

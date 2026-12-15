@@ -229,3 +229,18 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Keep the browser's own `required`/`minlength`/`pattern` bubbles (the first version, replaced at the human's request); custom text as built. The sources do not record other options. The human gave no reason beyond not wanting a popup.
 - **Why this one:** It is what the human asked for. Consequences the agent noted: the browser-side check is not covered by the Python tests (they check the markup and the server errors only); the script was run against a fake page in Node and not committed, because CI has no JavaScript setup; and `static/style.css` now exists with only the `.error` and `[hidden]` rules, which task B3 will extend.
 - **Source:** the human's request on 2026-12-15.
+
+## Styling and error pages (B3 and B4)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (B3 and B4 as one pull request, polish wanted) but has not yet reviewed the code. The choices below are the agent's.
+- **What and why:**
+  - `static/style.css` is plain CSS with no framework and no build step. It styles every class named in `docs/work-division.md` section 2 (`.card`, `.table`, `.btn`, `.btn-danger`, `.form-field`, `.error`, `.muted`, `.badge.up/.warning/.down/.paused/.pending`) so workstreams C and D can use them unchanged. It also styles the header, nav, flash messages, forms and error pages, and adds `.btn-secondary` and `.inline-form`.
+  - Colours: blue primary, red for errors and danger, and soft green, amber, red, grey and indigo badges with dark text. Contrast was chosen by eye, not measured. There is no dark mode.
+  - Responsive: one breakpoint at 640 px. Below it the header stacks and `.table` scrolls sideways instead of reflowing, because C's and D's table markup is not known.
+  - `static/confirm.js` asks with the browser's confirm dialog before submitting any form that has `data-confirm`, as `docs/work-division.md` specifies. It is loaded on every page.
+  - Error pages: `404.html`, `500.html` and, beyond the plan, `405.html`, so opening `/logout` by hand does not show the raw server text. They extend `base.html`. The 500 page renders even if the database is down, because the user lookup for the nav falls back to "logged out" on a Mongo error.
+  - `_forms.html` has one `field_error` macro that register and login use, so every form shows its errors the same way.
+- **Options considered:** The agent did not weigh a CSS framework or a table-reflow approach in detail; the sources record none. Rejected without further analysis: a dark theme, and a hand-written 500 page that avoids the base template.
+- **Why this one:** Keeps the app free of new dependencies and satisfies the shared class-name contract. The 405 page was added because the plan says the whole flow should be usable without reading any raw error (`docs/implementation-plan.md` step 12).
+- **Not covered by automated tests:** how the pages look, and `confirm.js` in a real browser. The script was run against a fake page in Node and not committed.
+- **Source:** `docs/work-division.md` section 2 and B3, B4; `docs/implementation-plan.md` step 12.

@@ -5,23 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}PulseCheck{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='confirm.js') }}" defer></script>
   </head>
   <body>
-    <header>
-      <a href="/dashboard"><strong>PulseCheck</strong></a>
-      <nav>
-        {% if current_user %}
-          <a href="/dashboard">Dashboard</a>
-          <a href="/demo/flaky">Demo</a>
-          <span class="muted">{{ current_user.username }}</span>
-          <form method="post" action="/logout">
-            <button type="submit">Log out</button>
-          </form>
-        {% else %}
-          <a href="/login">Log in</a>
-          <a href="/register">Register</a>
-        {% endif %}
-      </nav>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">PulseCheck</a>
+        <nav class="nav">
+          {% if current_user %}
+            <a href="/dashboard">Dashboard</a>
+            <a href="/demo/flaky">Demo</a>
+            <span class="muted">{{ current_user.username }}</span>
+            <form method="post" action="/logout" class="inline-form">
+              <button class="btn btn-secondary" type="submit">Log out</button>
+            </form>
+          {% else %}
+            <a href="/login">Log in</a>
+            <a href="/register">Register</a>
+          {% endif %}
+        </nav>
+      </div>
     </header>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -34,7 +37,7 @@
       {% endif %}
     {% endwith %}
 
-    <main>
+    <main class="container">
       {% block content %}{% endblock %}
     </main>
 

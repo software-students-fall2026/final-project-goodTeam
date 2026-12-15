@@ -2,8 +2,9 @@
 
 import os
 
-from flask import Flask
+from flask import Flask, render_template
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
 
 from app import auth, demo, insights, monitors
 from app.common import current_user
@@ -13,6 +14,19 @@ def connect_database():
     """Return the application database named in MONGO_URI."""
     client = MongoClient(os.environ["MONGO_URI"], serverSelectionTimeoutMS=5000)
     return client.get_default_database()
+
+
+def render_error(error):
+    """Render the friendly page for a 404, 405 or 500 error."""
+    return render_template(f"{error.code}.html"), error.code
+
+
+def template_user():
+    """Give templates the logged-in user, or None if the lookup fails."""
+    try:
+        return {"current_user": current_user()}
+    except PyMongoError:
+        return {"current_user": None}
 
 
 def create_app(database=None):
@@ -28,5 +42,7 @@ def create_app(database=None):
 
     for module in (auth, monitors, insights, demo):
         app.register_blueprint(module.bp)
-    app.context_processor(lambda: {"current_user": current_user()})
+    app.context_processor(template_user)
+    for code in (404, 405, 500):
+        app.register_error_handler(code, render_error)
     return app

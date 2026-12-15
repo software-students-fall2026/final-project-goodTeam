@@ -1,0 +1,3 @@
+{% macro field_error(name, message, clear_on=None) -%}
+<p class="error" id="{{ name }}-error" data-clear-on="{{ clear_on or name }}" role="alert"{% if not message %} hidden{% endif %}>{{ message or "" }}</p>
+{%- endmacro %}
