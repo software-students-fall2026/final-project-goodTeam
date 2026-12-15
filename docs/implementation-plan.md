@@ -51,6 +51,7 @@ browser → web-app (Flask) → mongodb ← worker (Python loop) → monitored w
 │   ├── app/
 │   │   ├── main.py        create_app, blueprints, indexes
 │   │   ├── auth.py        register, login, logout, login_required
+│   │   ├── account.py     settings: change username, change password
 │   │   ├── monitors.py    dashboard, detail, create, edit, delete, pause
 │   │   ├── stats.py       status, uptime, average response (pure functions)
 │   │   ├── demo.py        /demo/flaky test endpoint
@@ -101,6 +102,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 |---|---|
 | `GET /` | Redirect to dashboard or login |
 | `GET/POST /register`, `GET/POST /login`, `POST /logout` | Accounts |
+| `GET /settings`, `POST /settings/username`, `POST /settings/password` | Change username or password (needs the current password) |
 | `GET /dashboard` | The user's monitors with status, 24 h uptime, average response |
 | `GET/POST /monitors/new` | Add a monitor |
 | `GET /monitors/<id>` | Detail: chart, recent checks, incidents |

@@ -6,7 +6,7 @@ from flask import Blueprint, flash, redirect, render_template, request, session
 from pymongo.errors import DuplicateKeyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from app.common import current_user, get_database, utcnow
+from app.common import current_user, get_database, start_session, utcnow
 
 bp = Blueprint("auth", __name__)
 
@@ -42,12 +42,6 @@ def render_register(errors, username, status=200):
     return html, status
 
 
-def start_session(user_id):
-    """Replace the session with a fresh one for the given user."""
-    session.clear()
-    session["user_id"] = str(user_id)
-
-
 @bp.get("/")
 def home():
     """Send the visitor to the dashboard or the login page."""
@@ -67,17 +61,16 @@ def register():
     errors = validate_registration(username, password)
     if not errors:
         try:
-            result = get_database().users.insert_one(
-                {
-                    "username": username,
-                    "password_hash": generate_password_hash(password),
-                    "created_at": utcnow(),
-                }
-            )
+            user = {
+                "username": username,
+                "password_hash": generate_password_hash(password),
+                "created_at": utcnow(),
+            }
+            get_database().users.insert_one(user)
         except DuplicateKeyError:
             errors["username"] = "That username is already taken."
         else:
-            start_session(result.inserted_id)
+            start_session(user)
             flash(f"Welcome, {username}!", "success")
             return redirect("/dashboard")
     return render_register(errors, username, 400)
@@ -96,7 +89,7 @@ def login():
     user = get_database().users.find_one({"username": username})
     password_hash = user["password_hash"] if user else UNKNOWN_USER_HASH
     if check_password_hash(password_hash, password) and user:
-        start_session(user["_id"])
+        start_session(user)
         return redirect("/dashboard")
     return render_template("login.html", error=LOGIN_ERROR, username=username), 401
 

@@ -1,0 +1,55 @@
+.container {
+  width: 100%;
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+main.container {
+  padding-block: 1.5rem 3rem;
+}
+
+.narrow {
+  width: 100%;
+  max-width: var(--form-width);
+  margin-inline: auto;
+}
+
+.narrow > h1,
+.narrow > .muted {
+  text-align: center;
+}
+
+.flashes {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 1rem auto 0;
+  padding-inline: 1rem;
+}
+
+.flash {
+  margin: 0 0 0.5rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.flash.success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.flash.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+@media (max-width: 640px) {
+  .narrow,
+  form.card {
+    max-width: none;
+  }
+}

@@ -65,7 +65,7 @@ For teammates who have read `instructions-agentic.md` but have not seen this set
    For a stacked PR, use the branch below it as `--base`.
 
 11. A teammate reviews it (see below). Fix what they find.
-12. Merge with a merge commit, not squash (a human does this).
+12. Merge with a merge commit, not squash. Merge only when the supervising teammate asks; the permission rules block `gh pr merge`, so they run it themselves.
 13. Add anything notable to `ai/report-notes.md` (decisions go in `ai/decisions.md` as you go).
 
 ## Writing good prompts
@@ -92,8 +92,9 @@ When to use each:
 Rules:
 
 - Reviews run on the reviewer's own computer under the reviewer's own `gh` login, never the author's.
-- The reviewer decides which findings to pass on, checks the code themselves, and posts the review personally. It must say it is AI-generated and name the supervising teammate, say what the reviewer checked themselves, and link the review transcripts (commit and push your transcripts first).
-- No one approves their own PR or their own agents' PR.
+- The reviewer decides which findings to pass on and checks the code themselves. They post the review, or ask their agent to post it under their login. It must say it is AI-generated and name the supervising teammate, say what the reviewer checked themselves, and link the review transcripts (commit and push your transcripts first).
+- No one approves their own PR or their own agents' PR, personally or through their agents.
+- An agent approves or merges only when the supervising teammate explicitly asks and the PR is by a different teammate. Claude Code blocks `gh pr review --approve` and `gh pr merge`, so the teammate runs those commands (type `! gh pr ...` in Claude Code).
 
 ## Guardrails
 
@@ -104,7 +105,7 @@ From `.claude/settings.json` and `.claude/hooks/guard-git.py`:
 | Reading `.env` files | Blocked | Secrets stay away from agents |
 | `git rebase`, force push, `git commit --amend`, skipping hooks, changing `core.hooksPath` | Blocked | Course conventions; keeps history and hooks intact |
 | Editing `.automations/`, `.github/hooks/`, `.codex/`, `.cursor/`, `.githooks/`, `ai/transcripts/` | Blocked | The instructor's records |
-| `gh pr merge`, `gh pr review --approve`, `gh repo delete`, `gh issue delete`, `gh project delete` | Blocked | Only humans approve and merge; no deletions |
+| `gh pr merge`, `gh pr review --approve`, `gh repo delete`, `gh issue delete`, `gh project delete` | Blocked | Agents never run these. The human approves and merges; no deletions |
 | `git commit`, `push`, `merge` while on `main`/`master`, or a push targeting them | Blocked by the guard hook | Feature-branch workflow |
 | `git commit` with dependency, config, CI or newly added `*/app/` files staged and no `ai/decisions.md` | Asks you first (guard hook) | Decisions must reach the decision log |
 | `git push`, `gh pr create`, `gh issue create`, `gh label create`, `gh project ...`, `gh api ...` | Asks you first | Anything that leaves your computer |

@@ -43,6 +43,7 @@ Agree on this contract once. After that, everyone works alone.
 | File | Owner | Routes |
 |---|---|---|
 | `auth.py` | B | `/`, `/register`, `/login`, `/logout` |
+| `account.py` | B | `/settings`, `/settings/username`, `/settings/password` |
 | `monitors.py` | C | `/dashboard`, `/monitors/new`, `/monitors/<id>/edit`, `/monitors/<id>/pause`, `/monitors/<id>/delete` |
 | `insights.py` | D | `/monitors/<id>`, `/api/monitors/<id>/checks` |
 | `demo.py` | D | `/demo/flaky`, `/demo/flaky/toggle` |

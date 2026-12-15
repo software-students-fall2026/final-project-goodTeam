@@ -469,15 +469,14 @@ def test_login_page_has_per_field_messages_for_the_script(client):
 
 
 def test_static_files_are_served(client):
-    """The form script and the stylesheet are reachable."""
+    """The form script and the stylesheet entry point are reachable."""
     script = client.get("/static/form-errors.js")
     css = client.get("/static/style.css")
 
     assert script.status_code == 200
     assert b"data-validate" in script.data
     assert css.status_code == 200
-    assert b".error" in css.data
-    assert b"[hidden]" in css.data
+    assert b"css/components.css" in css.data
     script.close()
     css.close()
 

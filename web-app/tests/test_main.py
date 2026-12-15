@@ -24,9 +24,9 @@ def test_create_app_requires_secret_key(monkeypatch, database, value):
         main.create_app(database)
 
 
-def test_create_app_registers_the_four_blueprints(app):
-    """Every workstream has its blueprint registered."""
-    assert set(app.blueprints) == {"auth", "monitors", "insights", "demo"}
+def test_create_app_registers_every_blueprint(app):
+    """Every workstream and the account settings have a blueprint registered."""
+    assert set(app.blueprints) == {"auth", "account", "monitors", "insights", "demo"}
 
 
 @pytest.mark.usefixtures("app")

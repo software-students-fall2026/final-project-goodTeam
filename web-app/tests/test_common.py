@@ -199,7 +199,8 @@ def test_base_template_logged_in_nav(client, database, login):
 
     assert "Dashboard" in body
     assert "Demo" in body
-    assert '<span class="muted">sam</span>' in body
+    assert '<strong class="menu-user">sam</strong>' in body
+    assert 'href="/settings"' in body
     assert 'method="post" action="/logout"' in body
     assert "Register" not in body
     assert 'href="/login"' not in body
@@ -211,7 +212,7 @@ def test_nav_shows_each_users_own_name(app, database, login):
         client = app.test_client()
         login(client, database, username)
         assert (
-            f'<span class="muted">{username}</span>'
+            f'<strong class="menu-user">{username}</strong>'
             in client.get("/page").data.decode()
         )
 
@@ -251,3 +252,25 @@ def test_flash_messages_are_escaped(app, client):
 def test_no_flash_block_without_messages(client):
     """The flash container is not rendered when there is nothing to show."""
     assert "flashes" not in client.get("/page").data.decode()
+
+
+def test_session_fingerprint_depends_on_the_password_hash():
+    """The fingerprint is 16 characters, stable, and changes with the hash."""
+    first = common.session_fingerprint({"password_hash": "hash-one"})
+
+    assert len(first) == 16
+    assert first == common.session_fingerprint({"password_hash": "hash-one"})
+    assert first != common.session_fingerprint({"password_hash": "hash-two"})
+
+
+def test_start_session_replaces_the_cached_user(app, database):
+    """After start_session in a request, current_user is the new user."""
+    old_id = database.users.insert_one({"username": "old"}).inserted_id
+    new = {"_id": database.users.insert_one({"username": "new"}).inserted_id}
+    with app.test_request_context():
+        session["user_id"] = str(old_id)
+        assert common.current_user()["username"] == "old"
+
+        common.start_session(new)
+
+        assert common.current_user()["username"] == "new"

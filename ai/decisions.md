@@ -229,3 +229,64 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** Keep the browser's own `required`/`minlength`/`pattern` bubbles (the first version, replaced at the human's request); custom text as built. The sources do not record other options. The human gave no reason beyond not wanting a popup.
 - **Why this one:** It is what the human asked for. Consequences the agent noted: the browser-side check is not covered by the Python tests (they check the markup and the server errors only); the script was run against a fake page in Node and not committed, because CI has no JavaScript setup; and `static/style.css` now exists with only the `.error` and `[hidden]` rules, which task B3 will extend.
 - **Source:** the human's request on 2026-12-15.
+
+## Styling and error pages (B3 and B4)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (B3 and B4 as one pull request, polish wanted) but has not yet reviewed the code. The choices below are the agent's.
+- **What and why:**
+  - `static/style.css` is plain CSS with no framework and no build step. It styles every class named in `docs/work-division.md` section 2 (`.card`, `.table`, `.btn`, `.btn-danger`, `.form-field`, `.error`, `.muted`, `.badge.up/.warning/.down/.paused/.pending`) so workstreams C and D can use them unchanged. It also styles the header, nav, flash messages, forms and error pages, and adds `.btn-secondary` and `.inline-form`.
+  - Colours: blue primary, red for errors and danger, and soft green, amber, red, grey and indigo badges with dark text. Contrast was chosen by eye, not measured. There is no dark mode.
+  - Responsive: one breakpoint at 640 px. Below it the header stacks and `.table` scrolls sideways instead of reflowing, because C's and D's table markup is not known.
+  - `static/confirm.js` asks with the browser's confirm dialog before submitting any form that has `data-confirm`, as `docs/work-division.md` specifies. It is loaded on every page.
+  - Error pages: `404.html`, `500.html` and, beyond the plan, `405.html`, so opening `/logout` by hand does not show the raw server text. They extend `base.html`. The 500 page renders even if the database is down, because the user lookup for the nav falls back to "logged out" on a Mongo error.
+  - `_forms.html` has one `field_error` macro that register and login use, so every form shows its errors the same way.
+- **Options considered:** The agent did not weigh a CSS framework or a table-reflow approach in detail; the sources record none. Rejected without further analysis: a dark theme, and a hand-written 500 page that avoids the base template.
+- **Why this one:** Keeps the app free of new dependencies and satisfies the shared class-name contract. The 405 page was added because the plan says the whole flow should be usable without reading any raw error (`docs/implementation-plan.md` step 12).
+- **Not covered by automated tests:** how the pages look, and `confirm.js` in a real browser. The script was run against a fake page in Node and not committed.
+- **Source:** `docs/work-division.md` section 2 and B3, B4; `docs/implementation-plan.md` step 12.
+
+## Dark mode, pill-shaped nav, modular CSS and centred forms (B3 follow-up)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (requested all four changes) with Claude Code (claude-sonnet-5-5), which chose the techniques. The human asked for a dark mode that is easy to use in code, a prettier nav with rounded buttons and hover animations, CSS that is modular and easy to extend, and a fix for forms that were not centred.
+- **What and why:**
+  - **Dark mode:** every colour is a single token written `light-dark(light, dark)` in `css/tokens.css`. The page follows the system setting by default, and a nav button forces light or dark by setting `data-theme` on `<html>`, remembered in `localStorage` (`static/theme.js`, loaded in the `<head>` to avoid a flash). Tests fail if any module outside `tokens.css` hard-codes a colour or uses an undefined variable.
+  - **Nav:** items are pill-shaped buttons with a resting background, a lift and tint on hover, a highlight for the current page (`aria-current`), a filled "Register" button, and no animation when the system asks for reduced motion.
+  - **Modular CSS:** `style.css` imports `tokens`, `base`, `layout`, `nav`, `components` and `pages`. `docs/styling.md` explains how to add a colour, a module or a component.
+  - **Centring bug:** `form.card` had a maximum width but no automatic side margins, so forms and their headings sat at the left edge of the page container, the same line as the logo. Cards and a new `.narrow` wrapper now centre themselves.
+- **Options considered:** For dark mode, the agent considered two sets of variables (one under `@media (prefers-color-scheme: dark)` and one under `[data-theme="dark"]`) against `light-dark()` with `color-scheme`. It chose `light-dark()` because each colour is written once, with no copy to keep in step. The cost is that it needs a 2024 browser (Chrome 123, Safari 17.5, Firefox 120 or newer). The human did not choose between them. The sources record no other options.
+- **Why this one:** One place to change a colour, and light and dark cannot drift apart. The agent looked at light and dark screenshots of the register page and a sample page at 1400 px and 360 px wide in headless Chrome (a throwaway preview server, not in the repo). The human has not yet looked at it in a browser.
+- **Not covered by automated tests:** how it looks, and the toggle in a real browser. `theme.js` was run against a fake page in Node, not committed.
+- **Source:** the human's request on 2026-12-15; `docs/styling.md`.
+
+## Account settings page and hamburger menu (B2 and B3 follow-up)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (asked for the page, the menu and "standard practices") with Claude Code (claude-sonnet-5-5), which proposed the design below. The human has not yet approved the choices marked "agent's choice".
+- **What:**
+  - **Menu:** only Dashboard and Demo stay in the top bar. A hamburger menu (a native `<details>` element, with `static/menu.js` for Escape and click-outside) holds Settings, the theme toggle and Log out, and for visitors Log in and Register.
+  - **Settings page** (`app/account.py`, `templates/settings.html`, new routes `GET /settings`, `POST /settings/username`, `POST /settings/password`, login required): two forms. Changing the username or the password both require the current password. The username follows the registration rule and must differ from the current one. The new password follows the registration minimum (8), must differ from the current one, and must be typed twice (the match is checked by `data-match` in `form-errors.js` and again on the server). Errors appear above the field, as on the other forms.
+  - **Password change signs out other devices** (agent's choice): the session stores a short fingerprint derived from the password hash, and `current_user()` treats a session whose fingerprint no longer matches as logged out. The session that made the change gets a fresh one. A username change does not sign anyone out. Sessions made before this change have no fingerprint, so those users log in once more. Users without a `password_hash` (the shared test `login` helper) skip the check, so C and D's tests are unaffected.
+  - `start_session` moved from `auth.py` to `common.py` so both modules use it.
+  - **New module:** the routes are in a new blueprint `account.py`, registered in `main.py` (a B file, so C and D are not affected), and listed in `docs/implementation-plan.md` and `docs/work-division.md`.
+- **Options considered (agent's, none chosen by the human):** for signing out other devices, a `session_version` field on the user was rejected because it changes the data model, which needs the whole team's agreement; leaving other sessions valid was rejected because it is the opposite of what other auth systems do after a password change; the hash fingerprint needs no new field. For the menu, a custom button with JavaScript was rejected because `<details>` opens without any script.
+- **No data model change:** `users` keeps `username`, `password_hash`, `created_at`.
+- **Not done (and why it matters):** no email, so no password reset or email change; no rate limiting on the password prompts; no CSRF token, as in the rest of the app, which relies on `SameSite=Lax` (see the accounts entry). These are outside the course scope, and the project has no email service.
+- **Checked:** unit tests (100% coverage), 17 hand-made breakages of the account code (the one that survived, an unscoped password update, got a new test), the two scripts run against a fake page in Node (not committed), and screenshots of the menu and settings page at 1000 and 360 px wide.
+- **Source:** the human's request on 2026-12-15.
+
+## Agent reviews allowed, matching the course rules (AGENTS.md)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (asked for the change) with Claude Code (claude-sonnet-5-5), which wrote the wording. The human asked for the rules to match the course spec and said agent reviews are fine.
+- **What:** `AGENTS.md` no longer says agents never approve or review. Agent reviews are allowed under the reviewer's own login, labelled AI-generated, with the supervising teammate named. An approving review needs the teammate's own note and the review-session transcript links. Agents approve or merge only when the supervising teammate explicitly asks and the PR is by a different teammate; no one approves their own or their own agents' PRs. `docs/developer_instructions.md` and `CLAUDE.md` say the same.
+- **Not changed:** the permission rules in `.claude/settings.json` that block `gh pr merge` and `gh pr review --approve` (existing entries, which agents must not edit), and the read-only `pr-reviewer` and `test-auditor` agents. So an agent can post a review comment, but the human runs the approve and merge commands.
+- **Options considered:** none were given by the human, and the agent did not offer any.
+- **Source:** `instructions-agentic.md`, "Pull request reviews".
+
+## Accepted risks in the worker's HTTP check: DNS rebinding and proxy variables (review of A3, PR #40)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (reviewer of PR #40, accepted both risks) with Claude Code (claude-sonnet-5-5), whose review agent found them and which wrote this entry from the human's decision. The author of A3 is yeefeizhao.
+- **What:** two weaknesses in `worker/app/checker.py` are accepted and left as they are.
+  - **DNS rebinding:** `check_url` validates the hostname with `getaddrinfo`, and `requests` then resolves it again to connect. A hostname with a very short TTL could answer with a public address for the check and with a private one for the connection.
+  - **Proxy variables:** `requests` honours `HTTP_PROXY` and `HTTPS_PROXY` (`trust_env` is on). If one were ever set in the worker container, connections would go through the proxy and the check would not see the real destination. `docker-compose.yml` sets none today.
+- **Options considered:** the review agent listed mitigations: connect to the validated IP with a Host header or a custom adapter for the first, and a `Session` with `trust_env=False` for the second. The human chose to accept both. Their stated reason: the risk is acceptable for the scope of this app.
+- **Why it matters:** with `ALLOW_PRIVATE_TARGETS` off, which is the setting for the deployed worker, these are the remaining ways a monitored URL could reach an internal address. Revisit both if the worker ever runs somewhere with a metadata service, a proxy or other internal services.
+- **Source:** the review of PR #40 on 2026-12-15 and the human's decision in the same session.
