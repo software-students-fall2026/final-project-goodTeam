@@ -30,6 +30,72 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.py\" || exit 2"
+          }
+        ]
+      }
+    ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Bash(cat *.env)",
+      "Bash(cat *.env.*)",
+      "Bash(grep *.env)",
+      "Bash(source *.env)",
+      "Bash(git rebase*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git commit*--amend*)",
+      "Bash(*--no-verify*)",
+      "Bash(git config*core.hooksPath*)",
+      "Bash(git config*core.hookspath*)",
+      "Edit(/.automations/**)",
+      "Edit(/.github/hooks/**)",
+      "Edit(/.codex/**)",
+      "Edit(/.cursor/**)",
+      "Edit(/.githooks/**)",
+      "Edit(/ai/transcripts/**)",
+      "Bash(gh pr merge*)",
+      "Bash(gh pr review*--approve*)",
+      "Bash(gh pr review*-a)",
+      "Bash(gh pr review*-a *)",
+      "Bash(gh repo delete*)",
+      "Bash(gh issue delete*)",
+      "Bash(gh project delete*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(gh pr create*)",
+      "Bash(gh issue create*)",
+      "Bash(gh label create*)",
+      "Bash(gh project*)",
+      "Bash(gh api*)"
+    ],
+    "allow": [
+      "Bash(pytest*)",
+      "Bash(python3 -m pytest*)",
+      "Bash(black*)",
+      "Bash(pylint*)",
+      "Bash(docker compose*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
     ]
   }
 }
