@@ -1,0 +1,55 @@
+/* Design tokens. Every colour in the app is defined here as light-dark(light, dark). */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f4f6f9, #0e131a);
+  --surface: light-dark(#ffffff, #171d26);
+  --surface-alt: light-dark(#eef1f6, #202938);
+  --text: light-dark(#1c2430, #e6eaf0);
+  --muted: light-dark(#5b6676, #9aa6b6);
+  --border: light-dark(#d8dee8, #2b3544);
+  --border-strong: light-dark(#b4bdcb, #435066);
+  --input-bg: light-dark(#ffffff, #0e131a);
+
+  --primary: light-dark(#2457c5, #7aa7ff);
+  --primary-hover: light-dark(#1b459f, #9dbdff);
+  --primary-soft: light-dark(#e3ebfb, #1f2f52);
+  --on-primary: light-dark(#ffffff, #0b1220);
+
+  --danger: light-dark(#c62828, #ff8a8a);
+  --danger-solid: light-dark(#c62828, #c93030);
+  --danger-solid-hover: light-dark(#a21f1f, #e04a4a);
+  --on-danger: #ffffff;
+
+  --success-bg: light-dark(#e6f4ea, #12301c);
+  --success-text: light-dark(#1b5e20, #7fdc96);
+  --success-border: light-dark(#b7dfc2, #1f5130);
+  --warning-bg: light-dark(#fff4e0, #3a2a0c);
+  --warning-text: light-dark(#8a5100, #ffc766);
+  --danger-bg: light-dark(#fdecea, #3d1717);
+  --danger-text: light-dark(#b71c1c, #ff9a9a);
+  --danger-border: light-dark(#f2b8b5, #6b2a2a);
+  --neutral-bg: light-dark(#eceff1, #263140);
+  --neutral-text: light-dark(#455a64, #b6c2d2);
+  --info-bg: light-dark(#e8eaf6, #232a52);
+  --info-text: light-dark(#3949ab, #aab4ff);
+
+  --focus-ring: light-dark(rgba(36, 87, 197, 0.45), rgba(122, 167, 255, 0.55));
+  --shadow-color: light-dark(rgba(20, 30, 50, 0.08), rgba(0, 0, 0, 0.45));
+
+  --radius: 8px;
+  --radius-pill: 999px;
+  --shadow: 0 1px 2px var(--shadow-color);
+  --shadow-lift: 0 4px 10px var(--shadow-color);
+  --transition: 150ms ease;
+  --content-width: 960px;
+  --form-width: 28rem;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

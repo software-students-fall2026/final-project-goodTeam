@@ -1,94 +1,60 @@
-"""Tests for the web app."""
-
-from datetime import datetime
-from types import SimpleNamespace
+"""Tests for the app factory."""
 
 import mongomock
 import pytest
-import requests
+from pymongo.errors import DuplicateKeyError
 
 from app import main
 
 
-@pytest.fixture(name="database")
-def database_fixture():
-    """Return an in-memory Mongo database."""
-    return mongomock.MongoClient().db
+def test_create_app_stores_database_and_secret_key(app, database):
+    """The database and secret key are stored in the app config."""
+    assert app.config["DATABASE"] is database
+    assert app.config["SECRET_KEY"] == "test-secret-key"
 
 
-@pytest.fixture(name="client")
-def client_fixture(database):
-    """Return a test client backed by the in-memory database."""
-    return main.create_app(database).test_client()
+@pytest.mark.parametrize("value", [None, ""])
+def test_create_app_requires_secret_key(monkeypatch, database, value):
+    """A missing or empty SECRET_KEY stops the app from starting."""
+    monkeypatch.delenv("SECRET_KEY", raising=False)
+    if value is not None:
+        monkeypatch.setenv("SECRET_KEY", value)
+
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        main.create_app(database)
 
 
-def test_index_without_items(client):
-    """An empty database shows a placeholder."""
-    response = client.get("/")
-
-    assert response.status_code == 200
-    assert b"No items yet." in response.data
+def test_create_app_registers_every_blueprint(app):
+    """Every workstream and the account settings have a blueprint registered."""
+    assert set(app.blueprints) == {"auth", "account", "monitors", "insights", "demo"}
 
 
-def test_index_lists_newest_first(client, database):
-    """Stored items are listed, newest first."""
-    database.items.insert_many(
-        [
-            {"message": "older", "created_at": datetime(2026, 1, 1)},
-            {"message": "newer", "created_at": datetime(2026, 1, 2)},
-        ]
-    )
+@pytest.mark.usefixtures("app")
+def test_usernames_are_unique(database):
+    """The unique index rejects a second user with the same name."""
+    assert database.users.index_information()["username_1"]["unique"] is True
+    database.users.insert_one({"username": "sam"})
 
-    body = client.get("/").data
-
-    assert body.index(b"newer") < body.index(b"older")
-
-
-@pytest.mark.parametrize("saved, location", [(True, "/"), (False, "/?failed=1")])
-def test_add_item_redirects(client, monkeypatch, saved, location):
-    """The redirect says whether the item was saved."""
-    monkeypatch.setattr(main, "send_item", lambda url, message: saved)
-
-    response = client.post("/items", data={"message": "hi"})
-
-    assert response.headers["Location"] == location
-
-
-def test_index_shows_failure(client):
-    """A failed save is reported on the page."""
-    assert b"could not be saved" in client.get("/?failed=1").data
-
-
-@pytest.mark.parametrize("status, expected", [(201, True), (400, False)])
-def test_send_item(monkeypatch, status, expected):
-    """The message is posted to the API and the status is checked."""
-    calls = []
-
-    def fake_post(url, json, timeout):
-        calls.append((url, json, timeout))
-        return SimpleNamespace(status_code=status)
-
-    monkeypatch.setattr(main.requests, "post", fake_post)
-
-    assert main.send_item("http://api", "hi") is expected
-    assert calls == [("http://api/items", {"message": "hi"}, 10)]
-
-
-def test_send_item_unreachable(monkeypatch):
-    """A connection failure counts as not saved."""
-
-    def fail(url, json, timeout):
-        raise requests.ConnectionError("down")
-
-    monkeypatch.setattr(main.requests, "post", fail)
-
-    assert main.send_item("http://api", "hi") is False
+    with pytest.raises(DuplicateKeyError):
+        database.users.insert_one({"username": "sam"})
 
 
 def test_create_app_connects_using_mongo_uri(monkeypatch):
     """Without a database argument, MONGO_URI is used."""
     monkeypatch.setattr(main, "MongoClient", mongomock.MongoClient)
     monkeypatch.setenv("MONGO_URI", "mongodb://localhost/envdb")
+    monkeypatch.setenv("SECRET_KEY", "test-secret-key")
 
-    assert main.get_database().name == "envdb"
-    assert main.create_app() is not None
+    app = main.create_app()
+
+    assert app.config["DATABASE"].name == "envdb"
+
+
+def test_create_app_twice_on_the_same_database(app, database):
+    """Creating the app again is fine because the index already exists."""
+    assert main.create_app(database) is not app
+
+
+def test_session_cookie_is_not_sent_on_cross_site_posts(app):
+    """The session cookie uses SameSite=Lax, which blocks cross-site form posts."""
+    assert app.config["SESSION_COOKIE_SAMESITE"] == "Lax"

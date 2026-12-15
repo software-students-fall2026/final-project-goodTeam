@@ -162,6 +162,135 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why this one:** The agent's reason: `check_url` (A3) can then show "DNS failure" and "blocked address" as different errors.
 - **Source:** `docs/implementation-plan.md` section 4, step 3; `docs/work-division.md` (A2).
 
+## Worker HTTP check uses `requests`, validates the normalised URL and shares one timeout
+
+- **Date and who:** 2026-12-15, Claude Code (claude-opus-5-5) proposed it and wrote the code; yifei (supervising) approved adding `requests` to the worker in the plan for A2–A6. The URL handling and the shared timeout were the agent's choices while coding and were not part of that plan.
+- **What and why:** `check_url` in `worker/app/checker.py` uses `requests` (new in `worker/requirements.txt`, same version range as the web app). It validates the URL after `requests` has normalised it. The 10 second timeout is a budget shared by all redirects, not 10 seconds for each one.
+- **Options considered:** For validation: check the URL as typed, or the normalised one (chosen). For the timeout: 10 seconds per hop, or one shared budget (chosen). `requests` comes from the existing plan; no other HTTP library was weighed here.
+- **Why this one:** The agent's reasons: `urlsplit` and `requests` read an address such as `http://127.0.0.1\@example.com/` as different hosts, so checking the typed URL would let it reach an internal address. Checks run one after another, so a slow chain of redirects would hold up every other monitor.
+- **Source:** `docs/implementation-plan.md` section 1 and section 4, step 3; `docs/work-division.md` (A3); `worker/tests/test_check_url.py`.
+
+## Stack the pull requests on each other
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided); Claude Code (claude-sonnet-5-5) described the consequences.
+- **What and why:** Workstream B and A1 go up as six pull requests in a chain: `a1-rename-worker`, `b1-skeleton`, `b2-accounts`, `b3-b4-styling-errors`, `b5-seed`, `b6-readme`. Each branch is created from the one before, and each pull request's base is the previous branch. GitHub then shows only that pull request's own changes.
+- **Options considered:** Every pull request branching from `main` and waiting for the previous one to merge (the earlier plan, with B2 and B5 in parallel); stacking (chosen).
+- **Why this one:** The human's request; no reason was given beyond the series being obvious on GitHub. Consequences the agent pointed out: merge bottom to top with merge commits (no rebase); `web-app.yml` and `worker.yml` only run on pull requests into `main`, so the upper pull requests get only `lint.yml` and `hooks.yml` until they are retargeted; `AGENTS.md` says `--base main`, which does not apply to stacked pull requests.
+
+## Web app skeleton: shared helpers and test fixtures (B1)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan in `docs/work-division.md` terms but has not yet reviewed the code. These choices are the agent's.
+- **What and why:** `web-app/app/common.py` has the shared helpers named in `docs/work-division.md`. Choices the work-division text did not fix:
+  - `utcnow()` returns a naive UTC datetime, because Mongo and `mongomock` return naive datetimes and comparing naive with aware ones raises an error.
+  - `monitors.owner_id` is the user's `_id` ObjectId (not the string in the session), and `owned_monitor_or_404` queries by it. Workstream C must store `owner_id` the same way.
+  - `login_required` redirects to the literal path `/login`, and the nav in `base.html` uses literal paths, so the skeleton does not fail while the routes do not exist yet.
+  - `login(client, database)` is provided as a pytest fixture that returns the function, so other tests do not import from `conftest.py`.
+  - `create_app` fails fast without `SECRET_KEY` (see the earlier decision), and `get_database()` in `main.py` is renamed `connect_database()` because `common.get_database()` now has the contract name.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none.
+- **Why this one:** Follows the contract in `docs/work-division.md` section 2 and keeps the skeleton importable before the other blueprints exist.
+- **Source:** `docs/work-division.md` section 2; `docs/implementation-plan.md` section 3.
+
+## Remove `requests` from the web app
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5), within the plan the human approved.
+- **What and why:** `requests` is dropped from `web-app/requirements.txt`. It was only used to post items to the old `api` service, which is gone.
+- **Options considered:** Keep it in case it is needed later (rejected: unused dependencies; the worker, not the web app, makes HTTP checks).
+- **Why this one:** Nothing in `web-app/app` or its tests imports it any more (checked with `grep -rn requests app tests`).
+
+## Pull request flow: the human confirms verification, then the agent opens the pull request
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (decided) with Claude Code (claude-sonnet-5-5).
+- **What and why:** Before opening a pull request, the agent gives the human steps to verify the work and waits for them to say they have done it. The agent then writes the "Human verification" section from what the human says they checked, pushes and opens the pull request without asking again in chat (the permission prompts remain). The agent may also commit the human's transcript files, but never edits them. The human found it pointless to complete a checklist and then restate it in the pull request.
+- **Options considered:** Leave "Human verification" as `TODO` for the human to fill in (the earlier practice); remove the section (the human's first instruction; the agent pointed out that `instructions-agentic.md` lines 141–148 require it, so it was not removed); keep it and fill it from the human's confirmation (chosen by the human).
+- **Why this one:** It keeps the course-required section while sparing the human from writing it twice. The wording of the section is the agent's, from the human's own account.
+- **Source:** the human's messages on 2026-12-15; `instructions-agentic.md` lines 141–148.
+
+## Accounts design (B2)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (accounts per `docs/implementation-plan.md` step 7) but has not yet reviewed the code. The choices below not in that plan are the agent's.
+- **What and why:**
+  - Rules from the plan: username 3–30 letters, digits or underscores; password at least 8 characters; hashing with `werkzeug.security`; one generic login error; logout by POST only.
+  - Usernames are matched exactly, so `Sam` and `sam` are different users. This matches the unique index on `users.username`.
+  - Logging in or registering calls `session.clear()` first, so nothing from an earlier session carries over.
+  - For an unknown username the login still checks the password against a fixed dummy hash, so the response time does not reveal whether the user exists.
+  - `SESSION_COOKIE_SAMESITE = "Lax"` is set so browsers do not send the session cookie on cross-site form posts. This is the only CSRF protection; full CSRF tokens are listed as a stretch goal in `docs/implementation-plan.md` step 16. The cookie is not `Secure` because the Droplet serves plain HTTP (a known limit in the plan).
+  - The login form has no `next` redirect parameter, which avoids an open-redirect risk.
+  - Failed sign-up and login return status 400 and 401 with the form shown again; the username is kept and the password is never sent back.
+  - A sign-up race on the unique index is caught and shows the same "already taken" message.
+- **Options considered:** The agent did not weigh other designs in detail; the sources record none. Not done: password maximum length, rate limiting, account lockout, email, and password reset (none are in the plan).
+- **Why this one:** Follows the plan and keeps the scope small. The dashboard route does not exist until workstream C's pull request, so redirects to `/dashboard` return 404 until then.
+- **Source:** `docs/implementation-plan.md` steps 6–7; `docs/work-division.md` B2.
+
+## Form errors are red text above the field, not browser popups
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (requested and decided) with Claude Code (claude-sonnet-5-5), which designed and wrote it.
+- **What and why:** On the register and login forms, errors appear as red text directly above the field they belong to, never as the browser's own validation bubble, a modal or any other popup. They appear only when the user presses the Register or Log in button, and each stays visible until that field is changed. The "Invalid username or password" message on the login form sits above the first field and clears when either field changes. Server-side errors (a taken username, a failed login) use the same elements and the same behaviour.
+- **How:** The forms have `novalidate`, so the browser does not show its own bubbles. A small script, `web-app/app/static/form-errors.js`, checks the fields on submit using rules the server writes into `data-*` attributes (the same pattern, minimum length and messages that `auth.py` uses, so the two cannot drift apart). It blocks the submit, shows the text and focuses the first bad field. `input` events hide the matching error. Without JavaScript the form still posts and the server shows the same errors. Pressing Enter in a field also submits the form and shows the errors, because it is the same submit.
+- **Options considered:** Keep the browser's own `required`/`minlength`/`pattern` bubbles (the first version, replaced at the human's request); custom text as built. The sources do not record other options. The human gave no reason beyond not wanting a popup.
+- **Why this one:** It is what the human asked for. Consequences the agent noted: the browser-side check is not covered by the Python tests (they check the markup and the server errors only); the script was run against a fake page in Node and not committed, because CI has no JavaScript setup; and `static/style.css` now exists with only the `.error` and `[hidden]` rules, which task B3 will extend.
+- **Source:** the human's request on 2026-12-15.
+
+## Styling and error pages (B3 and B4)
+
+- **Date and who:** 2026-12-15, Claude Code (claude-sonnet-5-5) proposed and wrote it; sanay-d-nyu approved the plan (B3 and B4 as one pull request, polish wanted) but has not yet reviewed the code. The choices below are the agent's.
+- **What and why:**
+  - `static/style.css` is plain CSS with no framework and no build step. It styles every class named in `docs/work-division.md` section 2 (`.card`, `.table`, `.btn`, `.btn-danger`, `.form-field`, `.error`, `.muted`, `.badge.up/.warning/.down/.paused/.pending`) so workstreams C and D can use them unchanged. It also styles the header, nav, flash messages, forms and error pages, and adds `.btn-secondary` and `.inline-form`.
+  - Colours: blue primary, red for errors and danger, and soft green, amber, red, grey and indigo badges with dark text. Contrast was chosen by eye, not measured. There is no dark mode.
+  - Responsive: one breakpoint at 640 px. Below it the header stacks and `.table` scrolls sideways instead of reflowing, because C's and D's table markup is not known.
+  - `static/confirm.js` asks with the browser's confirm dialog before submitting any form that has `data-confirm`, as `docs/work-division.md` specifies. It is loaded on every page.
+  - Error pages: `404.html`, `500.html` and, beyond the plan, `405.html`, so opening `/logout` by hand does not show the raw server text. They extend `base.html`. The 500 page renders even if the database is down, because the user lookup for the nav falls back to "logged out" on a Mongo error.
+  - `_forms.html` has one `field_error` macro that register and login use, so every form shows its errors the same way.
+- **Options considered:** The agent did not weigh a CSS framework or a table-reflow approach in detail; the sources record none. Rejected without further analysis: a dark theme, and a hand-written 500 page that avoids the base template.
+- **Why this one:** Keeps the app free of new dependencies and satisfies the shared class-name contract. The 405 page was added because the plan says the whole flow should be usable without reading any raw error (`docs/implementation-plan.md` step 12).
+- **Not covered by automated tests:** how the pages look, and `confirm.js` in a real browser. The script was run against a fake page in Node and not committed.
+- **Source:** `docs/work-division.md` section 2 and B3, B4; `docs/implementation-plan.md` step 12.
+
+## Dark mode, pill-shaped nav, modular CSS and centred forms (B3 follow-up)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (requested all four changes) with Claude Code (claude-sonnet-5-5), which chose the techniques. The human asked for a dark mode that is easy to use in code, a prettier nav with rounded buttons and hover animations, CSS that is modular and easy to extend, and a fix for forms that were not centred.
+- **What and why:**
+  - **Dark mode:** every colour is a single token written `light-dark(light, dark)` in `css/tokens.css`. The page follows the system setting by default, and a nav button forces light or dark by setting `data-theme` on `<html>`, remembered in `localStorage` (`static/theme.js`, loaded in the `<head>` to avoid a flash). Tests fail if any module outside `tokens.css` hard-codes a colour or uses an undefined variable.
+  - **Nav:** items are pill-shaped buttons with a resting background, a lift and tint on hover, a highlight for the current page (`aria-current`), a filled "Register" button, and no animation when the system asks for reduced motion.
+  - **Modular CSS:** `style.css` imports `tokens`, `base`, `layout`, `nav`, `components` and `pages`. `docs/styling.md` explains how to add a colour, a module or a component.
+  - **Centring bug:** `form.card` had a maximum width but no automatic side margins, so forms and their headings sat at the left edge of the page container, the same line as the logo. Cards and a new `.narrow` wrapper now centre themselves.
+- **Options considered:** For dark mode, the agent considered two sets of variables (one under `@media (prefers-color-scheme: dark)` and one under `[data-theme="dark"]`) against `light-dark()` with `color-scheme`. It chose `light-dark()` because each colour is written once, with no copy to keep in step. The cost is that it needs a 2024 browser (Chrome 123, Safari 17.5, Firefox 120 or newer). The human did not choose between them. The sources record no other options.
+- **Why this one:** One place to change a colour, and light and dark cannot drift apart. The agent looked at light and dark screenshots of the register page and a sample page at 1400 px and 360 px wide in headless Chrome (a throwaway preview server, not in the repo). The human has not yet looked at it in a browser.
+- **Not covered by automated tests:** how it looks, and the toggle in a real browser. `theme.js` was run against a fake page in Node, not committed.
+- **Source:** the human's request on 2026-12-15; `docs/styling.md`.
+
+## Account settings page and hamburger menu (B2 and B3 follow-up)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (asked for the page, the menu and "standard practices") with Claude Code (claude-sonnet-5-5), which proposed the design below. The human has not yet approved the choices marked "agent's choice".
+- **What:**
+  - **Menu:** only Dashboard and Demo stay in the top bar. A hamburger menu (a native `<details>` element, with `static/menu.js` for Escape and click-outside) holds Settings, the theme toggle and Log out, and for visitors Log in and Register.
+  - **Settings page** (`app/account.py`, `templates/settings.html`, new routes `GET /settings`, `POST /settings/username`, `POST /settings/password`, login required): two forms. Changing the username or the password both require the current password. The username follows the registration rule and must differ from the current one. The new password follows the registration minimum (8), must differ from the current one, and must be typed twice (the match is checked by `data-match` in `form-errors.js` and again on the server). Errors appear above the field, as on the other forms.
+  - **Password change signs out other devices** (agent's choice): the session stores a short fingerprint derived from the password hash, and `current_user()` treats a session whose fingerprint no longer matches as logged out. The session that made the change gets a fresh one. A username change does not sign anyone out. Sessions made before this change have no fingerprint, so those users log in once more. Users without a `password_hash` (the shared test `login` helper) skip the check, so C and D's tests are unaffected.
+  - `start_session` moved from `auth.py` to `common.py` so both modules use it.
+  - **New module:** the routes are in a new blueprint `account.py`, registered in `main.py` (a B file, so C and D are not affected), and listed in `docs/implementation-plan.md` and `docs/work-division.md`.
+- **Options considered (agent's, none chosen by the human):** for signing out other devices, a `session_version` field on the user was rejected because it changes the data model, which needs the whole team's agreement; leaving other sessions valid was rejected because it is the opposite of what other auth systems do after a password change; the hash fingerprint needs no new field. For the menu, a custom button with JavaScript was rejected because `<details>` opens without any script.
+- **No data model change:** `users` keeps `username`, `password_hash`, `created_at`.
+- **Not done (and why it matters):** no email, so no password reset or email change; no rate limiting on the password prompts; no CSRF token, as in the rest of the app, which relies on `SameSite=Lax` (see the accounts entry). These are outside the course scope, and the project has no email service.
+- **Checked:** unit tests (100% coverage), 17 hand-made breakages of the account code (the one that survived, an unscoped password update, got a new test), the two scripts run against a fake page in Node (not committed), and screenshots of the menu and settings page at 1000 and 360 px wide.
+- **Source:** the human's request on 2026-12-15.
+
+## Agent reviews allowed, matching the course rules (AGENTS.md)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (asked for the change) with Claude Code (claude-sonnet-5-5), which wrote the wording. The human asked for the rules to match the course spec and said agent reviews are fine.
+- **What:** `AGENTS.md` no longer says agents never approve or review. Agent reviews are allowed under the reviewer's own login, labelled AI-generated, with the supervising teammate named. An approving review needs the teammate's own note and the review-session transcript links. Agents approve or merge only when the supervising teammate explicitly asks and the PR is by a different teammate; no one approves their own or their own agents' PRs. `docs/developer_instructions.md` and `CLAUDE.md` say the same.
+- **Not changed:** the permission rules in `.claude/settings.json` that block `gh pr merge` and `gh pr review --approve` (existing entries, which agents must not edit), and the read-only `pr-reviewer` and `test-auditor` agents. So an agent can post a review comment, but the human runs the approve and merge commands.
+- **Options considered:** none were given by the human, and the agent did not offer any.
+- **Source:** `instructions-agentic.md`, "Pull request reviews".
+
+## Accepted risks in the worker's HTTP check: DNS rebinding and proxy variables (review of A3, PR #40)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (reviewer of PR #40, accepted both risks) with Claude Code (claude-sonnet-5-5), whose review agent found them and which wrote this entry from the human's decision. The author of A3 is yeefeizhao.
+- **What:** two weaknesses in `worker/app/checker.py` are accepted and left as they are.
+  - **DNS rebinding:** `check_url` validates the hostname with `getaddrinfo`, and `requests` then resolves it again to connect. A hostname with a very short TTL could answer with a public address for the check and with a private one for the connection.
+  - **Proxy variables:** `requests` honours `HTTP_PROXY` and `HTTPS_PROXY` (`trust_env` is on). If one were ever set in the worker container, connections would go through the proxy and the check would not see the real destination. `docker-compose.yml` sets none today.
+- **Options considered:** the review agent listed mitigations: connect to the validated IP with a Host header or a custom adapter for the first, and a `Session` with `trust_env=False` for the second. The human chose to accept both. Their stated reason: the risk is acceptable for the scope of this app.
+- **Why it matters:** with `ALLOW_PRIVATE_TARGETS` off, which is the setting for the deployed worker, these are the remaining ways a monitored URL could reach an internal address. Revisit both if the worker ever runs somewhere with a metadata service, a proxy or other internal services.
+- **Source:** the review of PR #40 on 2026-12-15 and the human's decision in the same session.
+
 ## Worker incidents: start time, deleted monitors and one upsert
 
 - **Date and who:** 2026-12-15, Claude Code (claude-opus-5-5) proposed it and wrote the code; yifei (supervising) approved discarding results for deleted monitors in the plan for A2–A6. The agent's first version only checked that the monitor existed at the start; yifei found in review that a delete partway through left orphans and asked for the second check and the cleanup. The start time and the upsert were the agent's choices while coding and were not part of that plan; yifei approved keeping the start time before the commit.

@@ -12,7 +12,7 @@
 
 ## Human verification
 
-<!-- What you checked yourself and how: code you read, commands you ran by hand, whether the tests check the right things. -->
+<!-- What you checked yourself and how: code you read, commands you ran by hand, whether the tests check the right things. The agent writes this from what you tell it you verified; it is never left as TODO. -->
 
 ## Problems found
 

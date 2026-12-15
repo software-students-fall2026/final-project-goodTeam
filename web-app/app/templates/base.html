@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}PulseCheck{% endblock %}</title>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='confirm.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='menu.js') }}" defer></script>
+  </head>
+  <body>
+    {% macro nav_link(href, label, primary=False) -%}
+      <a class="nav-link{% if primary %} nav-link--primary{% endif %}" href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+    {%- endmacro %}
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">PulseCheck</a>
+        <nav class="nav">
+          {% if current_user %}
+            {{ nav_link("/dashboard", "Dashboard") }}
+            {{ nav_link("/demo/flaky", "Demo") }}
+          {% endif %}
+          <details class="menu" id="site-menu">
+            <summary class="nav-button menu-button" aria-label="Open menu">
+              <span class="menu-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="menu-panel">
+              {% if current_user %}
+                <p class="menu-heading">Signed in as <strong class="menu-user">{{ current_user.username }}</strong></p>
+                <a class="menu-item" href="/settings"{% if request.path == "/settings" %} aria-current="page"{% endif %}>Settings</a>
+              {% else %}
+                <a class="menu-item" href="/login"{% if request.path == "/login" %} aria-current="page"{% endif %}>Log in</a>
+                <a class="menu-item" href="/register"{% if request.path == "/register" %} aria-current="page"{% endif %}>Register</a>
+              {% endif %}
+              <button class="menu-item" id="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
+              {% if current_user %}
+                <form method="post" action="/logout" class="menu-form">
+                  <button class="menu-item" type="submit">Log out</button>
+                </form>
+              {% endif %}
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <p class="flash {{ category }}" role="status">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

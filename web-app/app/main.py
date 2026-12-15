@@ -1,46 +1,48 @@
-"""Web app that lists items and asks the API service to add them."""
+"""Creates the PulseCheck web app."""
 
 import os
 
-import requests
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, render_template
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
+
+from app import account, auth, demo, insights, monitors
+from app.common import current_user
 
 
-def get_database():
+def connect_database():
     """Return the application database named in MONGO_URI."""
     client = MongoClient(os.environ["MONGO_URI"], serverSelectionTimeoutMS=5000)
     return client.get_default_database()
 
 
-def send_item(api_url, message):
-    """Ask the API to store a message and return whether it succeeded."""
+def render_error(error):
+    """Render the friendly page for a 404, 405 or 500 error."""
+    return render_template(f"{error.code}.html"), error.code
+
+
+def template_user():
+    """Give templates the logged-in user, or None if the lookup fails."""
     try:
-        response = requests.post(
-            f"{api_url}/items", json={"message": message}, timeout=10
-        )
-    except requests.RequestException:
-        return False
-    return response.status_code == 201
+        return {"current_user": current_user()}
+    except PyMongoError:
+        return {"current_user": None}
 
 
 def create_app(database=None):
-    """Create the Flask app."""
+    """Create the Flask app; SECRET_KEY must be set in the environment."""
+    secret_key = os.environ.get("SECRET_KEY")
+    if not secret_key:
+        raise RuntimeError("SECRET_KEY is not set; add it to .env")
     app = Flask(__name__)
-    database = database if database is not None else get_database()
-    api_url = os.environ.get("API_URL", "http://localhost:8000")
+    app.config["SECRET_KEY"] = secret_key
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["DATABASE"] = database if database is not None else connect_database()
+    app.config["DATABASE"].users.create_index("username", unique=True)
 
-    @app.get("/")
-    def index():
-        items = database.items.find().sort("created_at", -1).limit(10)
-        return render_template(
-            "index.html", items=list(items), failed="failed" in request.args
-        )
-
-    @app.post("/items")
-    def add_item():
-        if send_item(api_url, request.form.get("message", "")):
-            return redirect(url_for("index"))
-        return redirect(url_for("index", failed=1))
-
+    for module in (auth, account, monitors, insights, demo):
+        app.register_blueprint(module.bp)
+    app.context_processor(template_user)
+    for code in (404, 405, 500):
+        app.register_error_handler(code, render_error)
     return app
