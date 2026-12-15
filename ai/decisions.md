@@ -162,6 +162,14 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why this one:** The agent's reason: `check_url` (A3) can then show "DNS failure" and "blocked address" as different errors.
 - **Source:** `docs/implementation-plan.md` section 4, step 3; `docs/work-division.md` (A2).
 
+## Worker HTTP check uses `requests`, validates the normalised URL and shares one timeout
+
+- **Date and who:** 2026-12-15, Claude Code (claude-opus-5-5) proposed it and wrote the code; yifei (supervising) approved adding `requests` to the worker in the plan for A2–A6. The URL handling and the shared timeout were the agent's choices while coding and were not part of that plan.
+- **What and why:** `check_url` in `worker/app/checker.py` uses `requests` (new in `worker/requirements.txt`, same version range as the web app). It validates the URL after `requests` has normalised it. The 10 second timeout is a budget shared by all redirects, not 10 seconds for each one.
+- **Options considered:** For validation: check the URL as typed, or the normalised one (chosen). For the timeout: 10 seconds per hop, or one shared budget (chosen). `requests` comes from the existing plan; no other HTTP library was weighed here.
+- **Why this one:** The agent's reasons: `urlsplit` and `requests` read an address such as `http://127.0.0.1\@example.com/` as different hosts, so checking the typed URL would let it reach an internal address. Checks run one after another, so a slow chain of redirects would hold up every other monitor.
+- **Source:** `docs/implementation-plan.md` section 1 and section 4, step 3; `docs/work-division.md` (A3); `worker/tests/test_check_url.py`.
+
 ## Stack the pull requests on each other
 
 - **Date and who:** 2026-12-15, sanay-d-nyu (decided); Claude Code (claude-sonnet-5-5) described the consequences.
