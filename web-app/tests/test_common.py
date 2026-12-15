@@ -199,7 +199,7 @@ def test_base_template_logged_in_nav(client, database, login):
 
     assert "Dashboard" in body
     assert "Demo" in body
-    assert '<span class="muted">sam</span>' in body
+    assert '<span class="nav-user">sam</span>' in body
     assert 'method="post" action="/logout"' in body
     assert "Register" not in body
     assert 'href="/login"' not in body
@@ -211,7 +211,7 @@ def test_nav_shows_each_users_own_name(app, database, login):
         client = app.test_client()
         login(client, database, username)
         assert (
-            f'<span class="muted">{username}</span>'
+            f'<span class="nav-user">{username}</span>'
             in client.get("/page").data.decode()
         )
 

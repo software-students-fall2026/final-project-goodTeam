@@ -2,6 +2,7 @@
 {% from "_forms.html" import field_error %}
 {% block title %}Register - PulseCheck{% endblock %}
 {% block content %}
+  <section class="narrow">
   <h1>Create an account</h1>
   <form method="post" action="/register" class="card" novalidate data-validate>
     <div class="form-field">
@@ -25,6 +26,7 @@
     <button class="btn" type="submit">Register</button>
   </form>
   <p class="muted">Already have an account? <a href="/login">Log in</a></p>
+  </section>
 {% endblock %}
 {% block scripts %}
   <script src="{{ url_for('static', filename='form-errors.js') }}" defer></script>

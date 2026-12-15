@@ -4,24 +4,31 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}PulseCheck{% endblock %}</title>
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='confirm.js') }}" defer></script>
   </head>
   <body>
+    {% macro nav_link(href, label, primary=False) -%}
+      <a class="nav-link{% if primary %} nav-link--primary{% endif %}" href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+    {%- endmacro %}
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="/">PulseCheck</a>
         <nav class="nav">
           {% if current_user %}
-            <a href="/dashboard">Dashboard</a>
-            <a href="/demo/flaky">Demo</a>
-            <span class="muted">{{ current_user.username }}</span>
-            <form method="post" action="/logout" class="inline-form">
-              <button class="btn btn-secondary" type="submit">Log out</button>
-            </form>
+            {{ nav_link("/dashboard", "Dashboard") }}
+            {{ nav_link("/demo/flaky", "Demo") }}
+            <span class="nav-user">{{ current_user.username }}</span>
           {% else %}
-            <a href="/login">Log in</a>
-            <a href="/register">Register</a>
+            {{ nav_link("/login", "Log in") }}
+            {{ nav_link("/register", "Register", primary=True) }}
+          {% endif %}
+          <button class="nav-button" id="theme-toggle" type="button" aria-pressed="false" hidden>Dark mode</button>
+          {% if current_user %}
+            <form method="post" action="/logout" class="inline-form">
+              <button class="nav-button" type="submit">Log out</button>
+            </form>
           {% endif %}
         </nav>
       </div>

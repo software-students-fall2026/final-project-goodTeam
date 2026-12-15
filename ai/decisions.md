@@ -244,3 +244,16 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why this one:** Keeps the app free of new dependencies and satisfies the shared class-name contract. The 405 page was added because the plan says the whole flow should be usable without reading any raw error (`docs/implementation-plan.md` step 12).
 - **Not covered by automated tests:** how the pages look, and `confirm.js` in a real browser. The script was run against a fake page in Node and not committed.
 - **Source:** `docs/work-division.md` section 2 and B3, B4; `docs/implementation-plan.md` step 12.
+
+## Dark mode, pill-shaped nav, modular CSS and centred forms (B3 follow-up)
+
+- **Date and who:** 2026-12-15, sanay-d-nyu (requested all four changes) with Claude Code (claude-sonnet-5-5), which chose the techniques. The human asked for a dark mode that is easy to use in code, a prettier nav with rounded buttons and hover animations, CSS that is modular and easy to extend, and a fix for forms that were not centred.
+- **What and why:**
+  - **Dark mode:** every colour is a single token written `light-dark(light, dark)` in `css/tokens.css`. The page follows the system setting by default, and a nav button forces light or dark by setting `data-theme` on `<html>`, remembered in `localStorage` (`static/theme.js`, loaded in the `<head>` to avoid a flash). Tests fail if any module outside `tokens.css` hard-codes a colour or uses an undefined variable.
+  - **Nav:** items are pill-shaped buttons with a resting background, a lift and tint on hover, a highlight for the current page (`aria-current`), a filled "Register" button, and no animation when the system asks for reduced motion.
+  - **Modular CSS:** `style.css` imports `tokens`, `base`, `layout`, `nav`, `components` and `pages`. `docs/styling.md` explains how to add a colour, a module or a component.
+  - **Centring bug:** `form.card` had a maximum width but no automatic side margins, so forms and their headings sat at the left edge of the page container, the same line as the logo. Cards and a new `.narrow` wrapper now centre themselves.
+- **Options considered:** For dark mode, the agent considered two sets of variables (one under `@media (prefers-color-scheme: dark)` and one under `[data-theme="dark"]`) against `light-dark()` with `color-scheme`. It chose `light-dark()` because each colour is written once, with no copy to keep in step. The cost is that it needs a 2024 browser (Chrome 123, Safari 17.5, Firefox 120 or newer). The human did not choose between them. The sources record no other options.
+- **Why this one:** One place to change a colour, and light and dark cannot drift apart. The agent looked at light and dark screenshots of the register page and a sample page at 1400 px and 360 px wide in headless Chrome (a throwaway preview server, not in the repo). The human has not yet looked at it in a browser.
+- **Not covered by automated tests:** how it looks, and the toggle in a real browser. `theme.js` was run against a fake page in Node, not committed.
+- **Source:** the human's request on 2026-12-15; `docs/styling.md`.
