@@ -436,3 +436,12 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered (agent's):** a debounce, rejected because it delays the first action instead of ignoring repeats; a server-side rate limit, rejected because it needs shared state; keeping the flip and only adding the throttle, rejected for the stale page case.
 - **Notes:** the route's input changed (documented in the route table in `docs/implementation-plan.md`); no data model change. `demo.py` and `demo.html` belong to workstream D.
 - **Source:** the human's report during review of #53.
+
+## gunicorn threads for the web app
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (found the error while testing the demo toggle in Docker, asked for the fix) with Claude Code (claude-sonnet-5-5), which diagnosed it and proposed `--threads 4`. The human approved the change.
+- **What:** `web-app/Dockerfile` now starts gunicorn with `--threads 4`.
+- **Cause (agent's reading of the container log):** the single synchronous worker blocked on a connection that never sent a request (gunicorn logged "no URI read" and `WORKER TIMEOUT`), was killed after 30 seconds and restarted. Every other request waited meanwhile. This is a likely cause of the unresponsive demo buttons; it has not been proven.
+- **Why threads (agent's):** one process, no new dependency, and one idle connection can no longer block the others. The app keeps its database client in the app config and PyMongo clients are thread-safe; sessions are cookie-based; no module-level mutable state was found.
+- **Options considered (agent's):** `--workers 2`, which reduces the problem but each worker can still block; a longer `--timeout`, which only lengthens the stall; an async worker such as gevent, which adds a dependency.
+- **Source:** gunicorn log from the human's Docker test.
