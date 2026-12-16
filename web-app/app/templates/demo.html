@@ -7,23 +7,11 @@
 {% block content %}
   <section class="card">
     <h1>Flaky demo page <span class="badge {{ state }}" id="demo-state">{{ state }}</span></h1>
-    <p class="muted">This page returns 200 when it is up and 503 when it is down. The worker checks it like any other site.</p>
-    {% if current_user %}
-      <form method="post" action="/demo/flaky/toggle" id="demo-toggle">
-        {% if up %}
-          <input type="hidden" name="state" value="down">
-          <button class="btn btn-danger" type="submit">Take it down</button>
-        {% else %}
-          <input type="hidden" name="state" value="up">
-          <button class="btn" type="submit">Bring it back up</button>
-        {% endif %}
-      </form>
-    {% else %}
-      <p class="muted"><a href="/login">Log in</a> to switch it.</p>
-    {% endif %}
+    <p class="muted">This page returns 200 when it is up and 503 when it is down. It switches by itself every {{ phase_seconds }} seconds, so everyone sees the same state. The worker checks it like any other site.</p>
+    <p id="demo-countdown" data-seconds="{{ seconds_left }}">Switches in {{ seconds_left }} seconds.</p>
   </section>
 {% endblock %}
 
 {% block scripts %}
-  <script src="/static/throttle.js" defer></script>
+  <script src="/static/demo-countdown.js" defer></script>
 {% endblock %}

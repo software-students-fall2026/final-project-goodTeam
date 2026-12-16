@@ -14,6 +14,7 @@ DEMO_USERNAME = "demo"
 DEFAULT_PASSWORD = "demo-password-1"
 DEFAULT_FLAKY_URL = "http://web-app:5000/demo/flaky"
 HISTORY_HOURS = 24
+MIN_HISTORY_STEP = 60
 OUTAGE_AGE = timedelta(hours=6)
 OUTAGE_LENGTH = timedelta(minutes=20)
 FAILURE_ERROR = "Expected 200, got 503"
@@ -44,7 +45,7 @@ def monitor_specs(flaky_url):
             {
                 "name": "Flaky demo page",
                 "url": flaky_url,
-                "interval_seconds": 60,
+                "interval_seconds": 5,
                 "expected_status": 200,
             },
             "flaky",
@@ -95,10 +96,15 @@ def in_outage(now, when):
     return start <= when < start + OUTAGE_LENGTH
 
 
+def history_step(cleaned):
+    """Return the seconds between fake checks, at least a minute apart."""
+    return max(cleaned["interval_seconds"], MIN_HISTORY_STEP)
+
+
 def fake_checks(monitor_id, cleaned, pattern, now):
     """Return a day of fake checks for one monitor, oldest first."""
     rng = random.Random(cleaned["name"])
-    interval = cleaned["interval_seconds"]
+    interval = history_step(cleaned)
     count = HISTORY_HOURS * 3600 // interval
     checks = []
     for age in range(count, 0, -1):
@@ -159,9 +165,7 @@ def add_history(database, monitor_id, cleaned, pattern, now):
     database.checks.insert_many(checks)
     if incidents:
         database.incidents.insert_many(incidents)
-    next_check = checks[-1]["checked_at"] + timedelta(
-        seconds=cleaned["interval_seconds"]
-    )
+    next_check = checks[-1]["checked_at"] + timedelta(seconds=history_step(cleaned))
     database.monitors.update_one(
         {"_id": monitor_id},
         {

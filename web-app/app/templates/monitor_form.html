@@ -24,9 +24,10 @@
       {{ field_error("interval_seconds", errors.interval_seconds) }}
       <select id="interval_seconds" name="interval_seconds">
         {% for seconds in intervals %}
-          <option value="{{ seconds }}"{% if values.interval_seconds|string == seconds|string %} selected{% endif %}>{{ seconds // 60 }} minute{{ "" if seconds == 60 else "s" }}</option>
+          <option value="{{ seconds }}"{% if values.interval_seconds|string == seconds|string %} selected{% endif %}>{% if seconds < 60 %}{{ seconds }} seconds{% else %}{{ seconds // 60 }} minute{{ "" if seconds == 60 else "s" }}{% endif %}</option>
         {% endfor %}
       </select>
+      <p class="muted">Use 5 or 10 seconds only for sites you run yourself.</p>
     </div>
     <div class="form-field">
       <label for="expected_status">Expected status code</label>

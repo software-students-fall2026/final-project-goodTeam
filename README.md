@@ -31,10 +31,10 @@ The web app and the worker never talk to each other. They share one MongoDB data
 | Worker (Python) | `worker/` | [`sanaydaptardar/final-project-worker`](https://hub.docker.com/r/sanaydaptardar/final-project-worker), internal only |
 | MongoDB | official `mongo:7` image | internal only |
 
-- **Worker:** every 10 seconds it looks for monitors that are due and not paused, requests each address (10 second timeout, up to 3 redirects, private addresses refused unless `ALLOW_PRIVATE_TARGETS=true`), and stores the result. A site is down only after 3 failures in a row, which opens an incident; the next success closes it. Old checks are deleted after 7 days.
+- **Worker:** every 5 seconds it looks for monitors that are due and not paused, requests each address (10 second timeout, up to 3 redirects, private addresses refused unless `ALLOW_PRIVATE_TARGETS=true`), and stores the result. A site is down only after 3 failures in a row, which opens an incident; the next success closes it. Old checks are deleted after 7 days.
 - **Accounts and settings:** register, log in and log out; the settings page changes the username or password, and a password change signs out other devices. Light and dark themes follow the system setting.
-- **Monitors:** add a monitor with a name, address, check interval (1, 5 or 15 minutes) and the status code you expect (200 by default). You can edit, pause, resume and delete it. The dashboard lists your monitors with a status badge, 24 hour uptime, average response time and when it was last checked.
-- **Insights:** each monitor's page shows a response-time chart (last hour, day or week, failed checks marked in red), the recent checks and the incident history. `/demo/flaky` is a test page you can switch between working and failing, to show an outage and recovery on demand.
+- **Monitors:** add a monitor with a name, address, check interval (5 seconds, 10 seconds, 1, 5 or 15 minutes) and the status code you expect (200 by default). You can edit, pause, resume and delete it. The dashboard lists your monitors with a status badge, 24 hour uptime, average response time and when it was last checked.
+- **Insights:** each monitor's page shows a response-time chart (last hour, day or week, failed checks marked in red), the recent checks and the incident history. `/demo/flaky` is a test page that switches by itself between working (200) and failing (503) every 60 seconds, so an outage and recovery show up on their own.
 
 ## Run
 
@@ -75,7 +75,7 @@ With the stack running, create a demo account with four monitors and a day of fa
 docker compose exec web-app python -m app.seed --with-history
 ```
 
-Log in as `demo` with password `demo-password-1`. Options: `--password PW` sets another password, `--flaky-url URL` changes the address of the flaky demo monitor (on the server use `http://<droplet-ip>/demo/flaky`), and leaving out `--with-history` skips the fake checks. Run it before the worker's first checks, so the history is not skipped. Running it twice is safe: it never changes an existing password or edited monitor. The flaky monitor needs `ALLOW_PRIVATE_TARGETS=true`, which is the local default.
+Log in as `demo` with password `demo-password-1`. Options: `--password PW` sets another password, `--flaky-url URL` changes the address of the flaky demo monitor (on the server use `http://<droplet-ip>/demo/flaky`), and leaving out `--with-history` skips the fake checks. Run it before the worker's first checks, so the history is not skipped. Running it twice is safe: it never changes an existing password or edited monitor. The flaky monitor checks every 5 seconds and needs `ALLOW_PRIVATE_TARGETS=true`, which is the local default. A database seeded earlier keeps its old 60 second flaky monitor; edit it to 5 seconds.
 
 ## Test and lint
 
@@ -117,7 +117,7 @@ Images are published at the two Docker Hub links above.
 ## Known limits
 
 - The Droplet serves plain HTTP, so passwords cross the network unencrypted; use throwaway passwords. HTTPS needs a domain.
-- Checks run one after another, so the limit of 5 monitors per user keeps the worker on schedule.
+- Checks run one after another, so the limit of 5 monitors per user keeps the worker on schedule. At about 0.4 seconds a check, roughly 13 monitors fit in a 5 second round; beyond that checks run late. The 5 and 10 second intervals store a lot of checks (a 5 second monitor makes about 120,000 a week) and make the 24 hour chart heavy, so use them only on your own sites.
 - The worker resolves a name just before connecting, so a hostile DNS server could in theory still trick the private-address check. This and the proxy case are accepted for a course project and logged in `ai/decisions.md`.
 
 ## More

@@ -90,7 +90,7 @@ def test_monitor_addresses_and_intervals(database):
     )
     flaky = monitor(database, "Flaky demo page")
     assert flaky["url"] == "http://web-app:5000/demo/flaky"
-    assert flaky["interval_seconds"] == 60
+    assert flaky["interval_seconds"] == 5
     assert monitor(database, "Example")["interval_seconds"] == 300
 
 
@@ -557,3 +557,10 @@ def test_a_full_account_gets_no_monitors_and_no_history(database):
     assert summary["checks"] == 0
     assert database.checks.count_documents({}) == 0
     assert database.incidents.count_documents({}) == 0
+
+
+def test_history_is_at_least_a_minute_apart(database):
+    """The 5 second demo monitor still gets one fake check a minute."""
+    seed.seed(database, NOW, with_history=True)
+    flaky = monitor(database, "Flaky demo page")
+    assert database.checks.count_documents({"monitor_id": flaky["_id"]}) == 1440

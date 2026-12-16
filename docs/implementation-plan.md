@@ -26,7 +26,7 @@ browser → web-app (Flask) → mongodb ← worker (Python loop) → monitored w
 | Incident | Opens after 3 failed checks in a row; closes at the next success |
 | Intervals | 60 s, 5 min or 15 min |
 | Limits | 5 monitors per user; old checks deleted after 7 days |
-| Worker | One process, checks run one after another, wakes every 10 seconds |
+| Worker | One process, checks run one after another, wakes every 5 seconds |
 | Charts | Chart.js loaded from a CDN |
 | Security | Worker refuses private and internal addresses (section 4, step 3) |
 
@@ -83,7 +83,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 | `monitors` | `owner_id`, `name`, `url`, `interval_seconds`, `expected_status`, `paused`, `next_check_at`, `consecutive_failures`, `created_at` | web-app creates and edits; worker updates `next_check_at` and `consecutive_failures` |
 | `checks` | `monitor_id`, `ok`, `status_code` (or null), `response_ms` (or null), `error` (or null), `checked_at` | worker |
 | `incidents` | `monitor_id`, `started_at`, `ended_at` (null while open), `last_error` | worker |
-| `demo_state` | `name`, `up` (bool) | web-app (demo page) |
+| `demo_state` | `name`, `up` (bool) | unused since the demo page follows the clock; left in place |
 
 **Indexes:** `users.username` unique; `monitors(next_check_at)`; `checks(monitor_id, checked_at)`; `checks.checked_at` with a 7-day TTL; `incidents(monitor_id, started_at)`.
 
@@ -109,7 +109,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 | `GET/POST /monitors/<id>/edit` | Edit |
 | `POST /monitors/<id>/pause`, `POST /monitors/<id>/delete` | Pause or resume, delete |
 | `GET /api/monitors/<id>/checks?hours=24` | JSON for the chart |
-| `GET /demo/flaky`, `POST /demo/flaky/toggle` | A target that can be switched up or down; the toggle takes a form field `state` (`up` or `down`), 400 otherwise |
+| `GET /demo/flaky` | A target that is up (200) for 60 seconds, then down (503) for 60 seconds, from the UTC clock |
 
 Every `/monitors/<id>` route returns 404 if the monitor is not the logged-in user's.
 
@@ -176,7 +176,7 @@ Everything about checking one address.
 - **Test:** register, duplicate username, short password, login success and failure, logout, protected redirect.
 
 ### Step 8: Web app, monitor CRUD (`monitors.py`)
-- Form fields: name (1–50 characters), URL, interval (60, 300 or 900), expected status (100–599).
+- Form fields: name (1–50 characters), URL, interval (5, 10, 60, 300 or 900 seconds), expected status (100–599).
 - Validate that the URL starts with `http://` or `https://` and has a host. Do **not** try to block private addresses here; the worker does that.
 - Create: refuse a sixth monitor; set `next_check_at = now` so the worker picks it up quickly, `consecutive_failures = 0`, `paused = false`.
 - Edit, pause/resume and delete. Delete also removes that monitor's `checks` and `incidents`.
@@ -196,8 +196,8 @@ Everything about checking one address.
 - **Test:** JSON shape, bad `hours` value, other user's monitor returns 404, detail page lists incidents.
 
 ### Step 11: Demo target and starter data
-- `demo.py`: `GET /demo/flaky` returns 200 when `demo_state.up` is true and 503 otherwise; `POST /demo/flaky/toggle` flips it (requires login). Put a toggle button on the dashboard.
-- Why: it lets you show an outage and recovery on demand. On the Droplet, monitor `http://<droplet-ip>/demo/flaky`.
+- `demo.py`: `GET /demo/flaky` returns 200 for the first 60 seconds of each 120 second cycle (UTC clock) and 503 for the rest. There is no toggle.
+- Why: it shows an outage and recovery on its own, and there is no shared state to race on. On the Droplet, monitor `http://<droplet-ip>/demo/flaky`.
 - `seed.py`: creates a demo user and a few monitors (a couple of public sites plus the flaky page). Run with `docker compose exec web-app python -m app.seed`. Safe to run twice.
 - **Test:** both demo states, toggle requires login, seed creates the data once.
 

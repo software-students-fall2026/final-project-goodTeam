@@ -100,16 +100,16 @@ def test_bad_url_rejected(url):
     assert "url" in errors
 
 
-@pytest.mark.parametrize("interval", ["60", "300", "900"])
+@pytest.mark.parametrize("interval", ["5", "10", "60", "300", "900"])
 def test_allowed_interval_accepted(interval):
-    """The three allowed intervals are accepted as ints."""
+    """The allowed intervals are accepted as ints."""
     cleaned, errors = validate_monitor_form(form_with(interval_seconds=interval))
 
     assert "interval_seconds" not in errors
     assert cleaned["interval_seconds"] == int(interval)
 
 
-@pytest.mark.parametrize("interval", ["0", "120", "-60", "60.0", "abc", ""])
+@pytest.mark.parametrize("interval", ["0", "1", "7", "120", "-60", "60.0", "abc", ""])
 def test_bad_interval_rejected(interval):
     """Other numbers, non-numbers and blanks are rejected."""
     _, errors = validate_monitor_form(form_with(interval_seconds=interval))
@@ -146,7 +146,7 @@ def test_blank_status_defaults_to_200(status):
 def test_every_bad_field_reported():
     """All invalid fields are reported together."""
     _, errors = validate_monitor_form(
-        {"name": "", "url": "ftp://x", "interval_seconds": "5", "expected_status": "1"}
+        {"name": "", "url": "ftp://x", "interval_seconds": "7", "expected_status": "1"}
     )
 
     assert set(errors) == {"name", "url", "interval_seconds", "expected_status"}

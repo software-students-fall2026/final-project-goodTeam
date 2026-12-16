@@ -44,14 +44,14 @@ def test_database_comes_from_mongo_uri(monkeypatch):
 
 
 def test_rounds_repeat_with_the_current_utc_time(monkeypatch):
-    """Each round gets the current UTC time and is followed by a 10 second wait."""
+    """Each round gets the current UTC time and is followed by a 5 second wait."""
     rounds = []
     monkeypatch.setattr(main, "run_once", lambda *args: rounds.append(args))
     stop = FakeStop(rounds=3)
 
     main.run_until_stopped("database", stop)
 
-    assert stop.waits == [10, 10, 10]
+    assert stop.waits == [5, 5, 5]
     assert [database for database, _ in rounds] == ["database"] * 3
     for _, now in rounds:
         assert now.utcoffset() == timedelta(0)

@@ -140,7 +140,11 @@ def test_create_stores_monitor(client, database, login):
     [
         ("name", "", "Name is required."),
         ("url", "ftp://example.com", "URL must start with http:// or https://."),
-        ("interval_seconds", "7", "Interval must be 1, 5 or 15 minutes."),
+        (
+            "interval_seconds",
+            "7",
+            "Interval must be 5 or 10 seconds, or 1, 5 or 15 minutes.",
+        ),
         ("expected_status", "999", "Expected status must be from 100 to 599."),
     ],
 )
@@ -280,3 +284,20 @@ def test_monitor_gone_before_write_is_404(client, database, login, monkeypatch, 
     monkeypatch.setattr(monitor_store, function, lambda *args: result)
     response = client.post(f"/monitors/{monitor_id}/{action}", data=FORM)
     assert response.status_code == 404
+
+
+def test_new_form_lists_every_interval_with_a_label(client, database, login):
+    """The interval menu offers 5 and 10 seconds and the minute choices."""
+    login(client, database)
+    page = client.get("/monitors/new").get_data(as_text=True)
+    labels = re.findall(r'<option value="\d+"[^>]*>([^<]+)</option>', page)
+    assert labels == ["5 seconds", "10 seconds", "1 minute", "5 minutes", "15 minutes"]
+    assert "Use 5 or 10 seconds only for sites you run yourself." in page
+
+
+@pytest.mark.parametrize("interval", ["5", "10"])
+def test_fast_intervals_can_be_saved(client, database, login, interval):
+    """A monitor can be created with a 5 or 10 second interval."""
+    login(client, database)
+    client.post("/monitors/new", data={**FORM, "interval_seconds": interval})
+    assert database.monitors.find_one()["interval_seconds"] == int(interval)
