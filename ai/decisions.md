@@ -446,6 +446,14 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered (agent's):** `--workers 2`, which reduces the problem but each worker can still block; a longer `--timeout`, which only lengthens the stall; an async worker such as gevent, which adds a dependency.
 - **Source:** gunicorn log from the human's Docker test.
 
+## Monitor page layout, 1 hour uptime and remembered chart range
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (asked for all three changes and approved the plan) with Claude Code (claude-sonnet-5-5), which designed and wrote them. Choices not marked as the human's were proposed by the agent. `detail.html`, `insights.py` and `chart.js` belong to workstream D; the human agreed to editing them.
+- **Layout:** the monitor page has a "Back to dashboard" link and its cards sit in a CSS grid: header, a row of stat tiles, the chart, and recent checks next to incidents. Below 900 px it becomes one column. The styles are in `css/pages.css`, with no new colours.
+- **1 hour uptime:** a new tile, calculated from the checks already loaded for the 24 hour figure (no extra query). The window includes a check made exactly one hour ago, like the 24 hour and 7 day windows.
+- **Remembered range (agent's choice):** the chosen chart range (1, 24 or 168 hours) is saved in the browser's `localStorage` under `pulsecheck-chart-hours`, the same way the theme is saved. The human asked for it to persist "in a session store or something". A Flask session cookie was considered and not used, because it needs a server request on every click. Consequence: the choice is per browser, shared by all monitors, and is not tied to the account. Anything else stored, or a browser that blocks storage, falls back to 24 hours.
+- **Source:** the human's request during testing of #58.
+
 ## Demo page on a timer and 5 and 10 second checks (#59)
 
 - **Date and who:** 2026-12-16, sanay-d-nyu (spotted the race on the shared demo state, chose the timer-driven demo, asked for 10 s and then 5 s intervals, approved the plan) with Claude Code (claude-sonnet-5-5), which proposed the options and wrote the code. Choices not marked as the human's were proposed by the agent. The human is to confirm with yeefeizhao (worker), jialiangcao (monitor form) and UIYrj (demo page), whose files change; this entry is updated when they agree.

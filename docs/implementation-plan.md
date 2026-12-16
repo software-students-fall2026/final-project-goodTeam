@@ -40,7 +40,7 @@ browser → web-app (Flask) → mongodb ← worker (Python loop) → monitored w
 | `warning` | Last check failed but no incident is open yet |
 | `down` | An incident is open |
 
-**Uptime %** = successful checks ÷ all checks in the window (24 h and 7 days), one decimal, or "–" with no checks.
+**Uptime %** = successful checks ÷ all checks in the window (1 h, 24 h and 7 days), one decimal, or "–" with no checks.
 
 ---
 

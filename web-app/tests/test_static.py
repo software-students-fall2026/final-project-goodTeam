@@ -324,3 +324,17 @@ def test_form_script_can_check_that_two_fields_match(client):
     assert "field.dataset.match" in script
     assert "field.form.elements[field.dataset.match]" in script
     assert "other.value !== value" in script
+
+
+def test_detail_grid_is_horizontal_and_stacks_on_narrow_screens(static):
+    """The monitor page grid has five columns and one column below 900px."""
+    css = read_css(static, "pages")
+    wide = rule_body(css, ".detail-grid")
+    narrow = css.split("@media (max-width: 900px)")[1]
+
+    assert "display: grid" in wide
+    assert "repeat(5, minmax(0, 1fr))" in wide
+    assert '"checks checks checks incidents incidents"' in wide
+    assert "grid-template-columns: minmax(0, 1fr)" in narrow
+    assert '"checks"' in narrow
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", css)

@@ -34,7 +34,7 @@ The web app and the worker never talk to each other. They share one MongoDB data
 - **Worker:** every 5 seconds it looks for monitors that are due and not paused, requests each address (10 second timeout, up to 3 redirects, private addresses refused unless `ALLOW_PRIVATE_TARGETS=true`), and stores the result. A site is down only after 3 failures in a row, which opens an incident; the next success closes it. Old checks are deleted after 7 days.
 - **Accounts and settings:** register, log in and log out; the settings page changes the username or password, and a password change signs out other devices. Light and dark themes follow the system setting.
 - **Monitors:** add a monitor with a name, address, check interval (5 seconds, 10 seconds, 1, 5 or 15 minutes) and the status code you expect (200 by default). You can edit, pause, resume and delete it. The dashboard lists your monitors with a status badge, 24 hour uptime, average response time and when it was last checked.
-- **Insights:** each monitor's page shows a response-time chart (last hour, day or week, failed checks marked in red), the recent checks and the incident history. `/demo/flaky` is a test page that switches by itself between working (200) and failing (503) every 10 seconds, so an outage and recovery show up on their own.
+- **Insights:** each monitor's page has a back link to the dashboard and shows uptime for the last hour, day and week, and a response-time chart (last hour, day or week, failed checks marked in red; the range you pick is remembered in your browser), the recent checks and the incident history. `/demo/flaky` is a test page that switches by itself between working (200) and failing (503) every 10 seconds, so an outage and recovery show up on their own.
 
 ## Run
 

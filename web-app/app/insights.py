@@ -64,6 +64,8 @@ def detail(monitor_id):
     week = checks_since(database, monitor["_id"], now - timedelta(days=7))
     day_start = now - timedelta(hours=24)
     day = [check for check in week if check["checked_at"] >= day_start]
+    hour_start = now - timedelta(hours=1)
+    hour = [check for check in day if check["checked_at"] >= hour_start]
     recent = list(
         database.checks.find({"monitor_id": monitor["_id"]})
         .sort("checked_at", -1)
@@ -86,6 +88,7 @@ def detail(monitor_id):
         monitor=monitor,
         status=status,
         link_url=is_web_url(monitor.get("url")),
+        uptime_1h=stats.uptime_percent(hour),
         uptime_24h=stats.uptime_percent(day),
         uptime_7d=stats.uptime_percent(week),
         average_ms=stats.average_response(day),
