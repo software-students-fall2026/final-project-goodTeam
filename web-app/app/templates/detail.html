@@ -23,6 +23,7 @@
   </section>
 
   <section class="card detail-stats">
+    <p class="stat"><span class="muted">Uptime (1 h)</span> <strong id="uptime-1h">{{ or_dash(uptime_1h, "%") }}</strong></p>
     <p class="stat"><span class="muted">Uptime (24 h)</span> <strong id="uptime-24h">{{ or_dash(uptime_24h, "%") }}</strong></p>
     <p class="stat"><span class="muted">Uptime (7 d)</span> <strong id="uptime-7d">{{ or_dash(uptime_7d, "%") }}</strong></p>
     <p class="stat"><span class="muted">Average response (24 h)</span> <strong id="average-response">{{ or_dash(average_ms, " ms") }}</strong></p>

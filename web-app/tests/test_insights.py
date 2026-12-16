@@ -214,6 +214,7 @@ def test_detail_numbers(client, database, login):
     add_check(database, monitor_id, timedelta(days=3), ok=False)
     add_check(database, monitor_id, timedelta(days=8), response_ms=5000)
     page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert '<strong id="uptime-1h">100.0%</strong>' in page
     assert '<strong id="uptime-24h">66.7%</strong>' in page
     assert '<strong id="uptime-7d">60.0%</strong>' in page
     assert '<strong id="average-response">151 ms</strong>' in page
@@ -223,6 +224,7 @@ def test_detail_numbers_without_checks(client, database, login):
     """With no checks the numbers show a dash."""
     monitor_id = logged_in_monitor(client, database, login)
     page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert '<strong id="uptime-1h">–</strong>' in page
     assert '<strong id="uptime-24h">–</strong>' in page
     assert '<strong id="uptime-7d">–</strong>' in page
     assert '<strong id="average-response">–</strong>' in page
@@ -424,3 +426,16 @@ def test_detail_has_a_back_link_and_grid_sections(client, database, login):
     assert page.count('<div class="detail-grid">') == 1
     for name in ("header", "stats", "chart", "checks", "incidents"):
         assert f"detail-{name}" in page
+
+
+def test_detail_uptime_for_the_last_hour(client, database, login):
+    """The 1 h uptime counts only checks in the last hour, including exactly 1 h."""
+    monitor_id = logged_in_monitor(client, database, login)
+    add_check(database, monitor_id, timedelta(minutes=5))
+    add_check(database, monitor_id, timedelta(minutes=30), ok=False)
+    add_check(database, monitor_id, timedelta(hours=1))
+    add_check(database, monitor_id, timedelta(hours=1, seconds=1), ok=False)
+    add_check(database, monitor_id, timedelta(hours=5), ok=False)
+    page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert '<strong id="uptime-1h">66.7%</strong>' in page
+    assert '<strong id="uptime-24h">40.0%</strong>' in page
