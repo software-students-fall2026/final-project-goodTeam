@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "first_saved": "2026-12-16T03:28:12+00:00",
+  "branches": [
+    "c5-c6-dashboard"
+  ],
+  "tool": "claude",
+  "session_id": "0a95b416-ced5-44d1-b7d7-6289aac6360a",
+  "git_user_name": "jialiangcao",
+  "git_user_email": "jcao2080@gmail.com",
+  "repository_url": "https://github.com/software-students-fall2026/final-project-goodTeam.git",
+  "last_saved": "2026-12-16T03:28:12+00:00",
+  "last_event": "Stop",
+  "source_file": "0a95b416-ced5-44d1-b7d7-6289aac6360a.jsonl",
+  "source_sha256": "930edc514060cee28e46cfc30b9514dbae3617163cd1fa26e60cc18d897e5f39",
+  "copy": {
+    "records": 415,
+    "skipped": 125,
+    "shortened": 40,
+    "redacted": 5,
+    "unreadable": 0,
+    "limits": [
+      4000,
+      1500
+    ]
+  },
+  "saves": 1
+}
