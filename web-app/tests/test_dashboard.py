@@ -224,7 +224,7 @@ def test_refresh_script_is_served(client):
     script = response.get_data(as_text=True)
     response.close()
     assert 'fetch("/dashboard"' in script
-    assert "REFRESH_MS = 30000" in script
+    assert "REFRESH_MS = 5000" in script
     assert "response.redirected" in script
     assert "document.hidden" in script
     assert "Could not refresh" in script

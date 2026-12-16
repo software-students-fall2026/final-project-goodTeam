@@ -10,6 +10,7 @@ import requests
 
 MAX_REDIRECTS = 3
 HEADERS = {"User-Agent": "PulseCheck/1.0"}
+DEMO_TARGET = ("http", "web-app", 5000, "/demo/flaky")
 
 
 class BlockedAddressError(Exception):
@@ -41,13 +42,23 @@ def is_public_host(host):
     return bool(addresses) and all(address.is_global for address in addresses)
 
 
+def is_demo_target(parts):
+    """Return whether a split URL is exactly the demo page of the web app."""
+    return (
+        (parts.scheme, parts.hostname, parts.port, parts.path) == DEMO_TARGET
+        and not parts.username
+        and not parts.query
+        and not parts.fragment
+    )
+
+
 def validated_url(url):
     """Return the URL exactly as requests will use it, or raise if not allowed."""
     prepared = requests.Request("GET", url).prepare().url
     parts = urlsplit(prepared)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise requests.exceptions.InvalidURL("not a web address")
-    if not is_public_host(parts.hostname):
+    if not is_demo_target(parts) and not is_public_host(parts.hostname):
         raise BlockedAddressError
     return prepared
 

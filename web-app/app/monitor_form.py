@@ -3,7 +3,7 @@
 from urllib.parse import urlsplit
 
 NAME_MAX_LENGTH = 50
-ALLOWED_INTERVALS = (60, 300, 900)
+ALLOWED_INTERVALS = (5, 10, 60, 300, 900)
 DEFAULT_EXPECTED_STATUS = 200
 MIN_STATUS = 100
 MAX_STATUS = 599
@@ -50,7 +50,7 @@ def _clean_interval(text):
     """Return the interval in seconds and an error message or None."""
     value = _parse_int(text)
     if value not in ALLOWED_INTERVALS:
-        return value, "Interval must be 1, 5 or 15 minutes."
+        return value, "Interval must be 5 or 10 seconds, or 1, 5 or 15 minutes."
     return value, None
 
 

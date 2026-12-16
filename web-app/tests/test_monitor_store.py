@@ -107,6 +107,9 @@ def test_limit_is_per_user(database):
     assert monitor_store.count_monitors(database, OWNER) == 1
 
 
+SAME_INTERVAL = {**EDITED, "interval_seconds": 300}
+
+
 def test_update_changes_only_form_fields(database, monitor_id):
     """Editing changes the form fields and keeps the schedule and state."""
     database.monitors.update_one(
@@ -114,10 +117,10 @@ def test_update_changes_only_form_fields(database, monitor_id):
         {"$set": {"next_check_at": LATER, "consecutive_failures": 2}},
     )
 
-    assert monitor_store.update_monitor(database, OWNER, monitor_id, EDITED)
+    assert monitor_store.update_monitor(database, OWNER, monitor_id, SAME_INTERVAL, NOW)
 
     monitor = database.monitors.find_one({"_id": monitor_id})
-    assert {field: monitor[field] for field in EDITED} == EDITED
+    assert {field: monitor[field] for field in SAME_INTERVAL} == SAME_INTERVAL
     assert monitor["next_check_at"] == LATER
     assert monitor["consecutive_failures"] == 2
     assert monitor["paused"] is False
@@ -128,7 +131,7 @@ def test_update_changes_only_form_fields(database, monitor_id):
 def test_update_ignores_extra_fields(database, monitor_id):
     """Editing does not store fields that are not part of the form."""
     monitor_store.update_monitor(
-        database, OWNER, monitor_id, {**EDITED, "owner_id": OTHER_OWNER}
+        database, OWNER, monitor_id, {**EDITED, "owner_id": OTHER_OWNER}, NOW
     )
 
     assert database.monitors.find_one({"_id": monitor_id})["owner_id"] == OWNER
@@ -142,9 +145,30 @@ def test_update_refuses_other_or_missing(database, monitor_id, owner, target):
     """Editing another user's monitor or a missing one changes nothing."""
     target_id = monitor_id if target == "existing" else ObjectId()
 
-    assert not monitor_store.update_monitor(database, owner, target_id, EDITED)
+    assert not monitor_store.update_monitor(database, owner, target_id, EDITED, NOW)
 
     assert database.monitors.find_one({"_id": monitor_id})["name"] == CLEANED["name"]
+
+
+@pytest.mark.parametrize("interval", [5, 10, 60, 900])
+def test_changing_the_interval_reschedules_from_now(database, monitor_id, interval):
+    """A new interval takes effect one interval from the edit, faster or slower."""
+    database.monitors.update_one(
+        {"_id": monitor_id}, {"$set": {"next_check_at": LATER}}
+    )
+    edit_time = NOW + timedelta(minutes=1)
+
+    monitor_store.update_monitor(
+        database,
+        OWNER,
+        monitor_id,
+        {**CLEANED, "interval_seconds": interval},
+        edit_time,
+    )
+
+    monitor = database.monitors.find_one({"_id": monitor_id})
+    assert monitor["interval_seconds"] == interval
+    assert monitor["next_check_at"] == edit_time + timedelta(seconds=interval)
 
 
 def test_pause_keeps_schedule(database, monitor_id):

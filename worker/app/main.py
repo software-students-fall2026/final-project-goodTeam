@@ -11,7 +11,7 @@ from pymongo.errors import PyMongoError
 
 from app.runner import ensure_indexes, run_once
 
-SECONDS_BETWEEN_ROUNDS = 10
+SECONDS_BETWEEN_ROUNDS = 5
 
 logger = logging.getLogger(__name__)
 

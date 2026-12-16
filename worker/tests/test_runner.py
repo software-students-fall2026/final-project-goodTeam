@@ -80,7 +80,7 @@ def test_only_due_unpaused_monitors_are_checked(database):
     assert next_check_at(database, future) == NOW + second
 
 
-@pytest.mark.parametrize("interval", [60, 300, 900])
+@pytest.mark.parametrize("interval", [5, 10, 60, 300, 900])
 def test_next_check_uses_the_interval(database, interval):
     """The next check is one interval later, so it does not run again at once."""
     monitor_id = add_monitor(database, interval_seconds=interval)

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var REFRESH_MS = 30000;
+  var REFRESH_MS = 5000;
   var container = document.getElementById("dashboard-content");
   var note = document.getElementById("refresh-note");
   if (!container || !note) {

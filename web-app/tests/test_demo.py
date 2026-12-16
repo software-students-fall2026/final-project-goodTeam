@@ -1,14 +1,27 @@
-"""Tests for the flaky demo page and its toggle."""
+"""Tests for the flaky demo page that flips on a timer."""
+
+from datetime import datetime, timedelta
 
 import pytest
 
-UP = {"state": "up"}
-DOWN = {"state": "down"}
+from app import common, demo
+
+START = datetime(2026, 12, 16, 12, 0, 0)
 
 
-def set_state(database, up):
-    """Store the demo state document with the given up value."""
-    database.demo_state.insert_one({"name": "flaky", "up": up})
+def at(seconds):
+    """Return the time the given number of seconds after a cycle start."""
+    return START + timedelta(seconds=seconds)
+
+
+@pytest.fixture(name="clock")
+def clock_fixture(monkeypatch):
+    """Return set(seconds) that moves the page's clock inside the cycle."""
+
+    def set_time(seconds):
+        monkeypatch.setattr(common, "utcnow", lambda: at(seconds))
+
+    return set_time
 
 
 def badge(response):
@@ -20,160 +33,98 @@ def badge(response):
     return None
 
 
-def test_missing_state_counts_as_up(client):
-    """Without a state document the page is up and returns 200."""
-    response = client.get("/demo/flaky")
-    assert response.status_code == 200
-    assert badge(response) == "up"
+def test_cycle_starts_on_a_multiple_of_the_cycle():
+    """The test clock starts exactly at the beginning of a cycle."""
+    assert int(START.timestamp()) % demo.CYCLE_SECONDS == 0
 
 
-def test_missing_up_field_counts_as_up(client, database):
-    """A state document without up is treated as up."""
-    database.demo_state.insert_one({"name": "flaky"})
-    response = client.get("/demo/flaky")
-    assert response.status_code == 200
-    assert badge(response) == "up"
+@pytest.mark.parametrize(
+    "seconds, up, left",
+    [
+        (0, True, 10),
+        (1, True, 9),
+        (9, True, 1),
+        (10, False, 10),
+        (11, False, 9),
+        (19, False, 1),
+        (20, True, 10),
+        (30, False, 10),
+    ],
+)
+def test_phase_follows_the_clock(seconds, up, left):
+    """The page is up for 10 seconds, down for 10, and repeats."""
+    assert demo.phase(at(seconds)) == (up, left)
 
 
-@pytest.mark.parametrize("up, status, state", [(True, 200, "up"), (False, 503, "down")])
-def test_status_follows_state(client, database, up, status, state):
-    """The page returns 200 when up and 503 when down."""
-    set_state(database, up)
+@pytest.mark.parametrize(
+    "seconds, status, state",
+    [(0, 200, "up"), (9, 200, "up"), (10, 503, "down"), (19, 503, "down")],
+)
+def test_page_status_matches_the_phase(client, clock, seconds, status, state):
+    """The page returns 200 when up and 503 when down, with a matching badge."""
+    clock(seconds)
     response = client.get("/demo/flaky")
     assert response.status_code == status
     assert badge(response) == state
 
 
-def test_other_state_documents_are_ignored(client, database):
-    """Only the document named flaky decides the state."""
-    database.demo_state.insert_one({"name": "other", "up": False})
-    assert client.get("/demo/flaky").status_code == 200
-
-
-def test_page_is_public_without_toggle(client, database):
-    """A logged-out visitor sees the state but no toggle form."""
-    set_state(database, False)
-    response = client.get("/demo/flaky")
-    html = response.get_data(as_text=True)
-    assert response.status_code == 503
-    assert 'id="demo-toggle"' not in html
-    assert 'href="/login"' in html
-
-
-@pytest.mark.parametrize(
-    "up, label", [(True, "Take it down"), (False, "Bring it back up")]
-)
-def test_logged_in_sees_toggle(client, database, login, up, label):
-    """A logged-in user sees the toggle button for the current state."""
-    login(client, database)
-    set_state(database, up)
+def test_page_shows_the_countdown(client, clock):
+    """The page gives the seconds left in the phase and loads the countdown script."""
+    clock(15)
     html = client.get("/demo/flaky").get_data(as_text=True)
-    assert 'id="demo-toggle"' in html
-    assert 'action="/demo/flaky/toggle"' in html
-    assert label in html
+    assert 'id="demo-countdown" data-seconds="5"' in html
+    assert "Switches in 5 seconds." in html
+    assert "every 10 seconds" in html
+    assert "/static/demo-countdown.js" in html
 
 
-def test_toggle_flips_state(client, database, login):
-    """Posting down then up sets each state and redirects to the demo page."""
-    login(client, database)
-    set_state(database, True)
-    response = client.post("/demo/flaky/toggle", data=DOWN)
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/demo/flaky"
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is False
-    client.post("/demo/flaky/toggle", data=UP)
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is True
-    assert database.demo_state.count_documents({}) == 1
-
-
-def test_toggle_creates_missing_state(client, database, login):
-    """The first toggle with no document creates it as down."""
-    login(client, database)
-    client.post("/demo/flaky/toggle", data=DOWN)
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is False
-
-
-def test_toggle_shows_message(client, database, login):
-    """After toggling, the demo page shows the new state and a message."""
-    login(client, database)
-    response = client.post("/demo/flaky/toggle", data=DOWN, follow_redirects=True)
-    assert response.status_code == 503
-    assert badge(response) == "down"
-    assert "Demo page is now down." in response.get_data(as_text=True)
-
-
-def test_toggle_requires_login(client, database):
-    """A logged-out toggle redirects to login and changes nothing."""
-    response = client.post("/demo/flaky/toggle", data=DOWN)
-    assert response.status_code == 302
-    assert response.headers["Location"] == "/login"
-    assert database.demo_state.count_documents({}) == 0
-
-
-def test_toggle_requires_login_keeps_state(client, database):
-    """A logged-out toggle leaves an existing state as it was."""
-    set_state(database, False)
-    client.post("/demo/flaky/toggle", data=UP)
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is False
-
-
-def test_toggle_rejects_get(client, database, login):
-    """The toggle only accepts POST."""
-    login(client, database)
-    assert client.get("/demo/flaky/toggle").status_code == 405
-
-
-def test_toggle_is_idempotent(client, database, login):
-    """Posting the same state twice leaves it unchanged with a matching message."""
-    login(client, database)
-    set_state(database, True)
-    client.post("/demo/flaky/toggle", data=DOWN)
-    response = client.post("/demo/flaky/toggle", data=DOWN, follow_redirects=True)
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is False
-    assert "Demo page is now down." in response.get_data(as_text=True)
-    response = client.post("/demo/flaky/toggle", data=UP, follow_redirects=True)
-    assert "Demo page is now up." in response.get_data(as_text=True)
-    client.post("/demo/flaky/toggle", data=UP)
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is True
-
-
-@pytest.mark.parametrize(
-    "data", [{}, {"state": ""}, {"state": "sideways"}, {"state": "UP"}]
-)
-def test_toggle_rejects_bad_state(client, database, login, data):
-    """A missing or unknown state returns 400 and changes nothing."""
-    login(client, database)
-    set_state(database, True)
-    assert client.post("/demo/flaky/toggle", data=data).status_code == 400
-    assert database.demo_state.find_one({"name": "flaky"})["up"] is True
-
-
-@pytest.mark.parametrize("up, wanted", [(True, "down"), (False, "up")])
-def test_button_posts_the_opposite_state(client, database, login, up, wanted):
-    """The hidden field matches the button that is shown."""
-    login(client, database)
-    set_state(database, up)
-    html = client.get("/demo/flaky").get_data(as_text=True)
-    assert f'<input type="hidden" name="state" value="{wanted}">' in html
-    assert html.count('name="state"') == 1
-
-
-def test_demo_page_is_not_cached(client):
+def test_page_is_not_cached(client, clock):
     """The demo page tells browsers not to store it."""
+    clock(0)
     assert client.get("/demo/flaky").headers["Cache-Control"] == "no-store"
 
 
-def test_throttle_script_only_on_demo_page(client):
-    """Only the demo page loads the throttle script."""
-    assert "/static/throttle.js" in client.get("/demo/flaky").get_data(as_text=True)
-    assert "/static/throttle.js" not in client.get("/login").get_data(as_text=True)
+def test_everyone_sees_the_same_state(client, database, login, clock):
+    """A logged-in user sees the same page as a visitor, with no buttons."""
+    clock(10)
+    visitor = client.get("/demo/flaky").get_data(as_text=True)
+    login(client, database)
+    member = client.get("/demo/flaky").get_data(as_text=True)
+    assert badge_html(visitor) == badge_html(member) == "down"
+    assert 'id="demo-toggle"' not in member
+    assert "Take it down" not in member
+    assert "Bring it back up" not in member
 
 
-def test_throttle_script_is_served(client):
-    """The script is served with a 3000 ms wait and visible feedback."""
-    script = client.get("/static/throttle.js").get_data(as_text=True)
-    assert "WAIT_MS = 3000" in script
-    assert "preventDefault" in script
-    assert "Working" in script
+def badge_html(html):
+    """Return the state badge text found in page html."""
+    return "down" if 'id="demo-state">down</span>' in html else "up"
+
+
+def test_toggle_route_is_gone(client, database, login):
+    """The old toggle route no longer exists and nothing is stored."""
+    login(client, database)
+    assert client.post("/demo/flaky/toggle", data={"state": "down"}).status_code == 404
+    assert database.demo_state.count_documents({}) == 0
+
+
+def test_countdown_script_only_on_demo_page(client, clock):
+    """Only the demo page loads the countdown script."""
+    clock(0)
+    assert "/static/demo-countdown.js" not in client.get("/login").get_data(
+        as_text=True
+    )
+
+
+def test_countdown_script_is_served(client):
+    """The script counts down, reloads at zero and avoids innerHTML."""
+    script = client.get("/static/demo-countdown.js").get_data(as_text=True)
+    assert "location.reload" in script
     assert "pageshow" in script
+    assert "Switches in" in script
     assert "innerHTML" not in script
+
+
+def test_old_throttle_script_is_gone(client):
+    """The throttle script from the toggle is no longer served."""
+    assert client.get("/static/throttle.js").status_code == 404
