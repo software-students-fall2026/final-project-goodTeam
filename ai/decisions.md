@@ -356,6 +356,18 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Link backstop (asked for by the human, so the page does not depend on C's validator):** `is_web_url` in `insights.py` checks that the stored URL starts with `http://` or `https://`, ignoring case. Only then does `detail.html` make it a link; any other value, or a missing one, is shown as escaped plain text. The agent offered this after the URL check, and the human chose to add it.
 - **Source:** issues #21 and #22; `docs/work-division.md` section 6 (D2, D3); `docs/implementation-plan.md` section 3, routes and step 10.
 
+## Monitor pages: actions on the edit page, dashboard in a later pull request (C2–C4, issues #15–#17)
+
+- **Date and who:** 2026-12-15, jialiangcao (chose the scope and the button placement, and approved the plan) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were in the approved plan but were not asked as separate questions.
+- **What:**
+  - **Scope:** this pull request has the create, edit, pause and delete pages. The dashboard (C5) follows separately.
+  - **Buttons:** Pause/Resume and Delete are on the edit page, below the form.
+  - **Redirects (agent's choice):** creating, editing, pausing and resuming go to the monitor's detail page. Deleting goes to `/dashboard`, which is a 404 until C5 is merged.
+  - **Limit (agent's choice):** a sixth monitor gives a 400 with a message above the form, which keeps what the user typed.
+- **Options considered:** for the scope, C2–C4 only with the dashboard as the next pull request (the agent's recommendation), or both together. The human first chose both together, then asked to open the pull request once the C2–C4 pages were built and tested, before the dashboard was started. For the buttons, the edit page (chosen, recommended by the agent), the dashboard only, or the detail page.
+- **Why:** A smaller pull request is easier to review properly and this way the concerns are seperated.
+- **Source:** jialiangcao's answers and plan approval in this Claude Code session; `docs/work-division.md` section 5.
+
 ## Response-time chart (D4, D6, issues #23, #25)
 
 - **Date and who:** 2026-12-15, UIYrj (set the scope, asked for no date adapter, approved the plan and chose the two options below) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were not asked of the human.
