@@ -367,3 +367,15 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Options considered:** for the scope, C2–C4 only with the dashboard as the next pull request (the agent's recommendation), or both together. The human first chose both together, then asked to open the pull request once the C2–C4 pages were built and tested, before the dashboard was started. For the buttons, the edit page (chosen, recommended by the agent), the dashboard only, or the detail page.
 - **Why:** A smaller pull request is easier to review properly and this way the concerns are seperated.
 - **Source:** jialiangcao's answers and plan approval in this Claude Code session; `docs/work-division.md` section 5.
+
+## Dashboard (C5, C6, issues #18, #19)
+
+- **Date and who:** 2026-12-15, jialiangcao (chose to combine C5 and C6 and approved the plan) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were in the approved plan but were not asked as separate questions.
+- **What:**
+  - **Scope:** the dashboard and its C6 tests go in one pull request, stacked on the C2–C4 one (#49).
+  - **Reuse (agent's choice):** `GET /dashboard` in `web-app/app/monitors.py` uses D's `stats.py` functions and `insights.checks_since`, so the dashboard and the detail page calculate their numbers the same way.
+  - **Latest check (agent's choice):** it has its own query instead of being taken from the last 24 hours of checks, so a monitor paused for longer still shows when it was last checked. That makes three queries per monitor, with at most five monitors per user.
+  - **Display (agent's choice):** monitors are listed oldest first. Missing numbers show "–", and a monitor with no checks shows "Never".
+- **Options considered:** for the scope, C5 and C6 together (chosen, recommended by the agent), or C5 first and C6 as another pull request. No other options were offered for the rest.
+- **Why:** the human gave no reason beyond choosing the option. The agent's reasons for recommending it: the dashboard is small, and the status tests belong with the code they check.
+- **Source:** jialiangcao's answer and plan approval in this Claude Code session; `docs/work-division.md` section 5; `docs/implementation-plan.md` step 9.

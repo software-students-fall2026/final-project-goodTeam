@@ -1,8 +1,10 @@
-"""Routes for adding, editing, pausing and deleting monitors."""
+"""Routes for the dashboard and for managing monitors."""
+
+from datetime import timedelta
 
 from flask import Blueprint, abort, flash, redirect, render_template, request
 
-from app import monitor_store
+from app import insights, monitor_store, stats
 from app.common import (
     current_user,
     get_database,
@@ -33,6 +35,37 @@ def render_form(values, errors=None, monitor=None, status=200):
         name_max_length=NAME_MAX_LENGTH,
     )
     return html, status
+
+
+def monitor_summary(database, monitor, now):
+    """Return what the dashboard shows for one monitor, using the last 24 hours."""
+    monitor_id = monitor["_id"]
+    day = insights.checks_since(database, monitor_id, now - timedelta(hours=24))
+    latest = database.checks.find_one(
+        {"monitor_id": monitor_id}, sort=[("checked_at", -1)]
+    )
+    incident = database.incidents.find_one({"monitor_id": monitor_id, "ended_at": None})
+    return {
+        "id": monitor_id,
+        "name": monitor["name"],
+        "status": stats.monitor_status(monitor, latest, incident),
+        "uptime": stats.uptime_percent(day),
+        "average_ms": stats.average_response(day),
+        "last_checked": latest["checked_at"] if latest else None,
+    }
+
+
+@bp.get("/dashboard")
+@login_required
+def dashboard():
+    """List the user's monitors, oldest first, with their status and numbers."""
+    database = get_database()
+    now = utcnow()
+    monitors = database.monitors.find({"owner_id": current_user()["_id"]}).sort(
+        [("created_at", 1), ("_id", 1)]
+    )
+    rows = [monitor_summary(database, monitor, now) for monitor in monitors]
+    return render_template("dashboard.html", monitors=rows)
 
 
 @bp.get("/monitors/new")
