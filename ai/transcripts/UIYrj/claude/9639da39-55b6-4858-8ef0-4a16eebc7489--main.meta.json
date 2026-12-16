@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "first_saved": "2026-12-15T22:11:33+00:00",
+  "branches": [
+    "main"
+  ],
+  "tool": "claude",
+  "session_id": "9639da39-55b6-4858-8ef0-4a16eebc7489",
+  "git_user_name": "UIYrj",
+  "git_user_email": "rjiang586@gmail.com",
+  "repository_url": "https://github.com/software-students-fall2026/final-project-goodTeam.git",
+  "last_saved": "2026-12-15T23:19:08+00:00",
+  "last_event": "Stop",
+  "source_file": "9639da39-55b6-4858-8ef0-4a16eebc7489.jsonl",
+  "source_sha256": "c272b69fc044483ad25ffab3819d203a2cbf1f5cb289dbdbe16a642f668da2a2",
+  "copy": {
+    "records": 133,
+    "skipped": 39,
+    "shortened": 10,
+    "redacted": 0,
+    "unreadable": 0,
+    "limits": [
+      4000,
+      1500
+    ]
+  },
+  "saves": 6
+}
