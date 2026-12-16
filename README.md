@@ -60,7 +60,7 @@ docker compose down -v   # stop, delete data
 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` | Account Mongo creates on first start; must match `MONGO_URI` |
 | `WEB_APP_PORT` | Host port for the web app |
 | `SECRET_KEY` | Signs the web app's session cookies; use a long random string on the server |
-| `ALLOW_PRIVATE_TARGETS` | `true` lets the worker check local addresses (development only); keep `false` on the server |
+| `ALLOW_PRIVATE_TARGETS` | `true` lets the worker check any local address (development only); keep `false` on the server. The demo page address is always allowed |
 | `DOCKERHUB_USERNAME` | Docker Hub account that holds the images |
 
 Use only letters and digits in the password, or percent-encode it in `MONGO_URI`. If you change the credentials after the first run, use `down -v` (this deletes the data): Mongo only applies them to an empty volume.
@@ -75,7 +75,7 @@ With the stack running, create a demo account with four monitors and a day of fa
 docker compose exec web-app python -m app.seed --with-history
 ```
 
-Log in as `demo` with password `demo-password-1`. Options: `--password PW` sets another password, `--flaky-url URL` changes the address of the flaky demo monitor (on the server use `http://<droplet-ip>/demo/flaky`), and leaving out `--with-history` skips the fake checks. Run it before the worker's first checks, so the history is not skipped. Running it twice is safe: it never changes an existing password or edited monitor. The flaky monitor checks every 5 seconds and needs `ALLOW_PRIVATE_TARGETS=true`, which is the local default. A database seeded earlier keeps its old 60 second flaky monitor; edit it to 5 seconds.
+Log in as `demo` with password `demo-password-1`. Options: `--password PW` sets another password, `--flaky-url URL` changes the address of the flaky demo monitor (on the server use `http://<droplet-ip>/demo/flaky`), and leaving out `--with-history` skips the fake checks. Run it before the worker's first checks, so the history is not skipped. Running it twice is safe: it never changes an existing password or edited monitor. The flaky monitor checks every 5 seconds. The worker always allows exactly `http://web-app:5000/demo/flaky` (the demo page inside the Compose network), even with `ALLOW_PRIVATE_TARGETS=false`, so no setting is needed for it. A database seeded earlier keeps its old 60 second flaky monitor; edit it to 5 seconds.
 
 ## Test and lint
 

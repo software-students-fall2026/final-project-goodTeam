@@ -94,7 +94,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 | `MONGO_URI`, `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` | all | Database (already in the scaffold) |
 | `WEB_APP_PORT`, `DOCKERHUB_USERNAME` | compose | Already in the scaffold |
 | `SECRET_KEY` | web-app | Signs session cookies. Long random string. **New** |
-| `ALLOW_PRIVATE_TARGETS` | worker | `true` only on a dev machine, so the worker may check local addresses. Default `false`. **New** |
+| `ALLOW_PRIVATE_TARGETS` | worker | `true` only on a dev machine, so the worker may check local addresses. Default `false`. The exact address `http://web-app:5000/demo/flaky` is allowed either way. **New** |
 
 ## Web app routes
 

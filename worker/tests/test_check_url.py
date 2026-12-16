@@ -8,7 +8,13 @@ import requests
 
 from app import checker
 
-PRIVATE_HOSTS = {"internal.example": "10.0.0.5", "127.0.0.1": "127.0.0.1"}
+PRIVATE_HOSTS = {
+    "internal.example": "10.0.0.5",
+    "127.0.0.1": "127.0.0.1",
+    "web-app": "172.18.0.3",
+    "mongodb": "172.18.0.2",
+}
+DEMO_URL = "http://web-app:5000/demo/flaky"
 
 
 def make_response(status, location=None):
@@ -192,3 +198,43 @@ def test_flag_allows_internal_target(web, monkeypatch):
     web.pages["http://127.0.0.1/"] = (200,)
 
     assert checker.check_url("http://127.0.0.1/", 200)["ok"] is True
+
+
+def test_demo_page_is_checked_without_the_flag(web):
+    """The web app's own demo page is the one private address that is allowed."""
+    web.pages[DEMO_URL] = (503,)
+
+    result = checker.check_url(DEMO_URL, 200)
+
+    assert result["status_code"] == 503
+    assert [url for url, _ in web.calls] == [DEMO_URL]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://web-app:5000/",
+        "http://web-app:5000/dashboard",
+        "http://web-app:5000/demo/flaky/",
+        "http://web-app:5000/demo/flaky?next=/",
+        "http://web-app:5000/demo/flaky#top",
+        "http://user@web-app:5000/demo/flaky",
+        "http://web-app:5001/demo/flaky",
+        "http://web-app/demo/flaky",
+        "https://web-app:5000/demo/flaky",
+        "http://mongodb:27017/demo/flaky",
+        "http://internal.example:5000/demo/flaky",
+    ],
+)
+def test_other_internal_addresses_stay_blocked(web, url):
+    """Only the exact demo address is exempt; near misses are never requested."""
+    assert checker.check_url(url, 200) == failure("Blocked address")
+    assert not web.calls
+
+
+def test_demo_page_cannot_redirect_inside(web):
+    """A redirect from the demo page to an internal address is still refused."""
+    web.pages[DEMO_URL] = (302, "http://internal.example/")
+
+    assert checker.check_url(DEMO_URL, 200) == failure("Blocked address")
+    assert len(web.calls) == 1
