@@ -45,7 +45,7 @@ cp env.example .env
 docker compose up --build -d
 ```
 
-Open <http://localhost:5001>. Register an account, or load the starter data below and log in as the demo user.
+Port 5001 must be free; to use another port, set `WEB_APP_PORT` in `.env` before starting. Open <http://localhost:5001>. Register an account, or load the starter data below and log in as the demo user.
 
 ```bash
 docker compose down      # stop, keep data
