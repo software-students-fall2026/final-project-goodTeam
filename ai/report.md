@@ -6,6 +6,7 @@ Notes for the humans who will write `ai/report.md`. The final report must be wri
 We used claude code on a personal pro subscription. I (sanay) primarily used sonnet 5.5 because, through personal experience, I find it to strike the best balance between token usage and performance.
 - UIYrj: Claude Code in the PyCharm plugin (CLI underneath), Claude Pro plan, Opus 5.5.
 - Yi-Fei: Claude Code in the VS Code extension, Pro plan, Opus 5.5. GitHub Copilot in VS Code for merge conflicts only.
+- jialiangcao: Claude Code, Opus 5.5.
 
 ## 2. Agents
 | Name | Role | Model | Tools and permissions | Definition file |
@@ -105,6 +106,7 @@ The demo page started as a shared on/off switch in the database with a login-onl
 | 2026-12-15 | [#47](https://github.com/software-students-fall2026/final-project-goodTeam/pull/47) | URL link safety relied on C's validator, which nothing called yet. UIYrj had a backstop added in `detail.html`. Also caught a fixed "Last 20 checks" heading and a test that couldn't tell which time window the average used. |
 | 2026-12-15 | [#50](https://github.com/software-students-fall2026/final-project-goodTeam/pull/50) | The agent wrongly assumed the worker wasn't adding checks; UIYrj checked the worker logs. Also caught overlapping chart labels on narrow screens in a phone-size browser test. |
 | 2026-12-15 | [#52](https://github.com/software-students-fall2026/final-project-goodTeam/pull/52) | Live outage test by hand: three 503 checks opened an incident at the 3rd failure, and recovery closed it. |
+| 2026-12-15 | [#33](https://github.com/software-students-fall2026/final-project-goodTeam/pull/33) | jialiangcao approved a plan before any code was written, then overruled the agent's recommendation that editing a monitor reset its check schedule, because resetting is like setting an alarm for the future and having it go off instantly. The edit kept the existing schedule. |
 
 
 
@@ -163,3 +165,6 @@ I was responsible for Workstream A, the worker: the background service that chec
 What surprised me most was how close I came to missing a bug. In PR #42, the code that records check results only checked that a monitor existed at the start, so deleting a monitor partway through would leave orphaned checks and incidents behind. It looked finished, but I only caught the problem by reading the code myself. I had Claude Code check again after writing, clean up anything that call created, and add a test that deletes the monitor mid-call. Then I reviewed the fix and reran the tests myself.
 
 Next time, I'd put our conventions in a CLAUDE.md file from the start and ask Claude to add a test for every bug it fixes, so the tests catch what I caught by hand.
+
+### Matt (jialiangcao)
+I was responsible for Workstream C: the monitor form validation, the pages for creating, editing, pausing and deleting monitors, and the dashboard. I used Claude Code with Opus 5.5, and had it give me a plan to approve before it wrote any code. The agent was strong, and most of the time I didn't have to read the code that closely because it was already correct. Where I stepped in was mostly on design decisions. For example, in PR #33 it wanted editing a monitor to reset its check schedule, and I overruled it because that is like setting an alarm for the future and having it go off instantly. Next time, I would experiment with different agent personas to see if they work together more effectively.
