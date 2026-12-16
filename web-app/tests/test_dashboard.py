@@ -218,7 +218,7 @@ def test_refresh_script_only_on_dashboard(client, database, login):
 
 
 def test_refresh_script_is_served(client):
-    """The script polls the dashboard, keeps the table on failure and avoids innerHTML."""
+    """The script polls the dashboard, keeps the table on failure, avoids innerHTML."""
     response = client.get("/static/dashboard-refresh.js")
     assert response.status_code == 200
     script = response.get_data(as_text=True)
