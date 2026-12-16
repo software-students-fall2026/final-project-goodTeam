@@ -413,3 +413,14 @@ def test_chart_scripts_only_on_detail_page(client):
     page = client.get("/login").get_data(as_text=True)
     assert "chart.umd.min.js" not in page
     assert "/static/chart.js" not in page
+
+
+def test_detail_has_a_back_link_and_grid_sections(client, database, login):
+    """The page links back to the dashboard and lays its cards out in a grid."""
+    monitor_id = logged_in_monitor(client, database, login)
+    page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert 'id="back-link" href="/dashboard"' in page
+    assert page.index('id="back-link"') < page.index("<h1>")
+    assert page.count('<div class="detail-grid">') == 1
+    for name in ("header", "stats", "chart", "checks", "incidents"):
+        assert f"detail-{name}" in page

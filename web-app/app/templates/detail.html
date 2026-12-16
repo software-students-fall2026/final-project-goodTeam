@@ -11,7 +11,9 @@
 {% block title %}{{ monitor.name }} · PulseCheck{% endblock %}
 
 {% block content %}
-  <section class="card">
+  <div class="detail-grid">
+  <section class="card detail-header">
+    <a class="btn btn-secondary" id="back-link" href="/dashboard">&larr; Back to dashboard</a>
     <h1>{{ monitor.name }} <span class="badge {{ status }}">{{ status }}</span></h1>
     {% if link_url %}
       <p id="monitor-url"><a href="{{ monitor.url }}" target="_blank" rel="noopener noreferrer">{{ monitor.url }}</a></p>
@@ -20,13 +22,13 @@
     {% endif %}
   </section>
 
-  <section class="card">
-    <p><span class="muted">Uptime (24 h)</span> <strong id="uptime-24h">{{ or_dash(uptime_24h, "%") }}</strong></p>
-    <p><span class="muted">Uptime (7 d)</span> <strong id="uptime-7d">{{ or_dash(uptime_7d, "%") }}</strong></p>
-    <p><span class="muted">Average response (24 h)</span> <strong id="average-response">{{ or_dash(average_ms, " ms") }}</strong></p>
+  <section class="card detail-stats">
+    <p class="stat"><span class="muted">Uptime (24 h)</span> <strong id="uptime-24h">{{ or_dash(uptime_24h, "%") }}</strong></p>
+    <p class="stat"><span class="muted">Uptime (7 d)</span> <strong id="uptime-7d">{{ or_dash(uptime_7d, "%") }}</strong></p>
+    <p class="stat"><span class="muted">Average response (24 h)</span> <strong id="average-response">{{ or_dash(average_ms, " ms") }}</strong></p>
   </section>
 
-  <section class="card" id="response-chart" data-monitor-id="{{ monitor._id }}">
+  <section class="card detail-chart" id="response-chart" data-monitor-id="{{ monitor._id }}">
     <h2>Response time</h2>
     <div class="chart-ranges" role="group" aria-label="Time range">
       <button type="button" class="btn btn-secondary" data-hours="1" aria-pressed="false">1h</button>
@@ -37,7 +39,7 @@
     <p id="chart-message" hidden></p>
   </section>
 
-  <section class="card">
+  <section class="card detail-checks">
     <h2>Recent checks</h2>
     {% if recent %}
       <table class="table" id="recent-checks">
@@ -61,7 +63,7 @@
     {% endif %}
   </section>
 
-  <section class="card">
+  <section class="card detail-incidents">
     <h2>Incidents</h2>
     {% if incidents %}
       <table class="table" id="incidents">
@@ -84,6 +86,7 @@
     {% endif %}
     <p class="muted" id="incident-note">An outage starts after 3 failed checks in a row, so its duration does not include those first failed checks.</p>
   </section>
+  </div>
 {% endblock %}
 
 {% block scripts %}
