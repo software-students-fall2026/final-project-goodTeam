@@ -426,3 +426,13 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Notes:** the 30 second interval is the agent's choice (the worker checks at 60 seconds or longer, so a shorter interval would add requests without new data). Nodes are copied from the parsed page with `importNode` and the script never uses `innerHTML`.
 - **Cross-workstream edit:** `dashboard.html` belongs to workstream C; the human agreed to this change and it is recorded in issue #53.
 - **Source:** issue #53; `docs/styling.md`.
+
+## Demo toggle: explicit state, throttle and feedback (with #53)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (reported the unresponsive buttons, asked for a throttle, asked that it be part of the #53 pull request and not its own, approved the plan, agreed to editing workstream D files) with Claude Code (claude-sonnet-5-5), which diagnosed and wrote it. Choices not marked as the human's were proposed by the agent.
+- **Cause (agent's reading of `demo.py`):** `POST /demo/flaky/toggle` flipped whatever state was stored and the form did not say which button was pressed, and the page gave no feedback while loading. A second click or a click from a stale page (second tab, Back button) gave the opposite state and a message that did not match the button.
+- **What:** the route now takes a form field `state` (`up` or `down`), sets exactly that state and flashes a matching message; a missing or other value returns 400 and changes nothing. Each button's form carries the matching hidden value. `GET /demo/flaky` sends `Cache-Control: no-store`. `web-app/app/static/throttle.js`, loaded only on the demo page, is a leading-edge throttle (the human's idea, 3000 ms is the agent's choice) on the form submit: repeats within the wait are ignored. An accepted submit shows "Working…" on a disabled button and a `pageshow` handler resets it when the page is restored from the browser cache.
+- **Why more than a throttle (agent's):** a throttle alone only stops double clicks and, by ignoring clicks silently, can make the button feel more dead. It does not fix a stale page.
+- **Options considered (agent's):** a debounce, rejected because it delays the first action instead of ignoring repeats; a server-side rate limit, rejected because it needs shared state; keeping the flip and only adding the throttle, rejected for the stale page case.
+- **Notes:** the route's input changed (documented in the route table in `docs/implementation-plan.md`); no data model change. `demo.py` and `demo.html` belong to workstream D.
+- **Source:** the human's report during review of #53.
