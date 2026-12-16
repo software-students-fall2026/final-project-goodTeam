@@ -170,7 +170,7 @@ def test_detail_header(client, database, login):
     assert "My &lt;site&gt;" in page
     assert 'href="https://example.org/x"' in page
     assert '<span class="badge up">up</span>' in page
-    assert f'id="response-chart" data-monitor-id="{monitor_id}"></div>' in page
+    assert f'id="response-chart" data-monitor-id="{monitor_id}"' in page
 
 
 @pytest.mark.parametrize(
@@ -366,3 +366,50 @@ def test_detail_without_url_is_plain_text(client, database, login):
     assert response.status_code == 200
     section = response.get_data(as_text=True).split('<p id="monitor-url">')[1]
     assert "<a" not in section.split("</p>")[0]
+
+
+CHART_CDN = (
+    '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"'
+    ' integrity="sha384-'
+)
+
+
+def test_detail_chart_markup(client, database, login):
+    """The detail page has the chart canvas, range buttons and script tags."""
+    monitor_id = logged_in_monitor(client, database, login)
+    page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    chart = page.split('id="response-chart"')[1].split("</section>")[0]
+    assert '<canvas id="response-canvas"' in chart
+    assert 'data-hours="1" aria-pressed="false">1h</button>' in chart
+    assert 'data-hours="24" aria-pressed="true">24h</button>' in chart
+    assert 'data-hours="168" aria-pressed="false">7d</button>' in chart
+    assert chart.count("<button") == 3
+    assert CHART_CDN in page
+    assert 'crossorigin="anonymous" defer></script>' in page
+    assert '<script src="/static/chart.js" defer></script>' in page
+    assert page.index(CHART_CDN) < page.index('src="/static/chart.js"')
+
+
+def test_detail_chart_message_starts_hidden(client, database, login):
+    """The chart message element exists and starts hidden and empty."""
+    monitor_id = logged_in_monitor(client, database, login)
+    page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert '<p id="chart-message" hidden></p>' in page
+
+
+def test_chart_script_is_served(client):
+    """The chart script is served and reads the monitor id and checks API."""
+    response = client.get("/static/chart.js")
+    assert response.status_code == 200
+    script = response.get_data(as_text=True)
+    response.close()
+    assert '"data-monitor-id"' in script
+    assert '"/checks?hours="' in script
+    assert "No checks in this window" in script
+
+
+def test_chart_scripts_only_on_detail_page(client):
+    """Other pages do not load Chart.js or the chart script."""
+    page = client.get("/login").get_data(as_text=True)
+    assert "chart.umd.min.js" not in page
+    assert "/static/chart.js" not in page

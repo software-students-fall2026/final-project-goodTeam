@@ -368,6 +368,22 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why:** A smaller pull request is easier to review properly and this way the concerns are seperated.
 - **Source:** jialiangcao's answers and plan approval in this Claude Code session; `docs/work-division.md` section 5.
 
+## Response-time chart (D4, D6, issues #23, #25)
+
+- **Date and who:** 2026-12-15, UIYrj (set the scope, asked for no date adapter, approved the plan and chose the two options below) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were not asked of the human.
+- **What:**
+  - **New dependency:** Chart.js 4.6.3 (the newest 4.x on 2026-12-15), UMD build from the jsDelivr CDN, pinned to that exact version with a Subresource Integrity hash (`sha384`) and `crossorigin="anonymous"`. It is loaded only in `detail.html`'s `scripts` block, so `base.html` (Sanay's) is unchanged and other pages do not load it.
+  - `web-app/app/static/chart.js` reads `data-monitor-id` from `#response-chart`, fetches `/api/monitors/<id>/checks?hours=1|24|168` and draws response time as a line. Buttons for 1h / 24h / 7d reload it; 24h is the default.
+  - **No date adapter (the human's request):** the x axis is a plain category axis with labels made from `t` in UTC (`HH:MM`, or `MM-DD HH:MM` for 7 days), to match the UTC times in the page's tables (agent's choice of format).
+  - **Failed checks:** a second dataset puts a red marker at 0 ms for each failed check, and the response line breaks there. The tooltip says "Failed".
+  - **Empty and error states (D6):** "No checks in this window" when the list is empty; "Could not load chart data." when the request or JSON fails (including a logged-out redirect); "Could not load the chart library." if the CDN script did not load or failed its SRI check (agent's choice of texts).
+  - **Agent's choices:** a request counter so an older, slower response cannot replace a newer one; colours read from the CSS tokens (`--primary`, `--danger`, `--muted`, `--border`) through a probe element, because the tokens use `light-dark()`, which canvas cannot parse; the chart is redrawn when the theme toggle changes `data-theme`; points are hidden when there are more than 200 checks.
+  - **Narrow screens (asked for by the human after labels overlapped):** the number of x-axis labels depends on the chart's width, about one per 80 px (120 px for the longer 7-day labels), between 2 and 8. It is recalculated when the chart resizes, and labels keep at least 16 px between them (agent's choice of numbers).
+- **Options considered:** failure markers at 0 ms (chosen), on the line at the previous response time, or shaded background bands (needs a custom plugin). SRI on the CDN script (chosen) or a pinned URL only.
+- **Why:** markers at 0 ms do not show a response time that was never measured. SRI makes the browser refuse a changed CDN file.
+- **Not covered:** the rest of D6 (time formatting elsewhere on the page and other polish from using the seeded data). The page script has no unit tests, as issue #23 says; it is checked by hand in a browser.
+- **Source:** issues #23 and #25; `docs/work-division.md` section 6 (D4, D6); `docs/implementation-plan.md` step 10.
+
 ## Dashboard (C5, C6, issues #18, #19)
 
 - **Date and who:** 2026-12-15, jialiangcao (chose to combine C5 and C6 and approved the plan) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were in the approved plan but were not asked as separate questions.
