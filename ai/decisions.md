@@ -407,3 +407,12 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
   - `demo.html` uses only existing classes (`card`, `badge up|down`, `btn`, `btn-danger`, `muted`). Logged-in users see one button ("Take it down" or "Bring it back up"); logged-out visitors see the state and a "Log in to switch it." link instead (agent's choice of texts).
 - **Where the button lives:** on the demo page, as `docs/work-division.md` D5 says, not on the dashboard as `docs/implementation-plan.md` step 11 says. The human limited the task to `demo.py`, `demo.html`, the tests and this log, and the dashboard belongs to another workstream.
 - **Source:** issue #24; `docs/work-division.md` section 6 (D5); `docs/implementation-plan.md` data model, routes and step 11.
+
+## README structure (B6)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (approved the plan, chose the four teammates and the Docker Hub account) with Claude Code (claude-sonnet-5-5), which drafted the text. Choices not marked as the human's were proposed by the agent.
+- **What:** the README has CI badges for web-app, worker and lint; a plain-language description; the team as GitHub links with workstreams; how the parts fit together; links to both images on Docker Hub (account `sanaydaptardar`, the human's choice; the repositories are public); run, environment, starter data, test, deployment and known-limits sections; and links to `docs/` and `ai/`.
+- **Secret files (agent's choice):** the README says the real `.env` goes to the admins by the due date and shows how to build it from `env.example`, with no real values in the file.
+- **Not written:** `ai/report.md` must be written by the team, so the README links to it as still to be written.
+- **Options considered:** the agent drafted the C and D sections from the plan while those pages were unmerged, then rewrote them from the merged code. It rejected describing unmerged features as shipped.
+- **Source:** issue #13; `instructions-agentic.md` "Documentation"; `.github/workflows/*.yml` for badge and image names.
