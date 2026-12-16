@@ -329,6 +329,85 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Not covered:** how the seeded data looks in the dashboard and charts, because those pages are C's and D's and are not merged yet.
 - **Source:** issue #12; `docs/work-division.md` B5; `docs/implementation-plan.md` step 11.
 
+## Stats functions: optional `now` for `format_duration`, duration format and status order (D1, issue #20)
+
+- **Date and who:** 2026-12-15, UIYrj (asked for the `now` argument and chose the options below) with Claude Code (claude-opus-5-5), which proposed the options, the duration format and the status order. The human approved the plan.
+- **What:**
+  - **Contract change:** `format_duration(start, end, now=None)` gains an optional `now`, which extends `docs/work-division.md` section 2. When `end` is `None` (open incident), the duration runs up to `now`, or to `common.utcnow()` if `now` is not given. Calls with two arguments, as in the contract, still work.
+  - **Format:** the two largest non-zero units, with whole seconds: `"42s"`, `"4m 12s"`, `"3h 5m"`, `"2d 4h"`. If the smaller unit is zero, it is dropped (`"5m"`, `"3h"`, `"2d"`). Zero or negative lengths give `"0s"`.
+  - **Status order:** `paused`, then `down` (open incident), then `pending` (no check), then `up` or `warning` from the latest check's `ok`. So a paused monitor shows paused even with an open incident, and an open incident shows down even if the latest check succeeded.
+  - `average_response` also skips successful checks whose `response_ms` is null, and rounds to whole milliseconds.
+  - **Rounding:** `uptime_percent` and `average_response` round halves up (100.5 ms → 101, 6.25% → 6.3) through a small helper, `divide_half_up`, that uses `Decimal` with `ROUND_HALF_UP`. Python's `round()` rounds halves to even, so 100.5 gave 100 but 101.5 gave 102.
+- **Options considered:** for an open incident without `now`, falling back to `utcnow()` or raising an error so that every caller must pass `now`. The human chose the fallback. For the format, the two largest units, always h/m/s with no days, or two units with no days. The human chose the two largest units. The status order was the agent's proposal; the human did not consider alternatives. For rounding, the human spotted the round-half-to-even behaviour and chose half up over keeping `round()`. The agent proposed an integer formula, `(2 * total + n) // (2 * n)`. The human rejected it in favour of a readable `Decimal` helper.
+- **Why:** the human asked for `now` so that `format_duration` can measure an open incident. Half-up rounding is for consistency, and the `Decimal` helper is so the team can follow it.
+- **Source:** issue #20, `docs/implementation-plan.md` ("Status shown for a monitor"), and the human's answers on 2026-12-15.
+
+## Chart data endpoint and detail page (D2, D3, issues #21, #22)
+
+- **Date and who:** 2026-12-15, UIYrj (approved the plan and chose the three options below) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were not asked of the human.
+- **What:**
+  - `GET /api/monitors/<id>/checks` in `web-app/app/insights.py` returns `{checks: [{t, ok, ms}]}`, oldest first. `t` is UTC in whole seconds ending in `Z` (`2026-12-15T10:04:12Z`). `ms` is the check's `response_ms`, so it is `null` for a failed check. The window includes its start (`checked_at >= now - hours`).
+  - **`hours`:** `1`, `24` or `168`. A request with no `hours` uses 24. Any other value present, including an empty one, gives 400. Ownership is checked first, so another user's monitor gives 404 even with a bad `hours`. A logged-out request gets the usual redirect to `/login`, not a JSON error (agent's choice: it reuses `login_required`).
+  - `GET /monitors/<id>` renders `detail.html`: name, URL and status badge; 24 h uptime, 7 d uptime and average response; the 20 newest checks, newest first; every incident for the monitor, newest first, with its duration from `stats.format_duration` (open incidents measured up to now and shown as "ongoing").
+  - **Agent's choices:** the average response covers the last 24 hours, like the dashboard in `docs/implementation-plan.md` step 9. The page loads 7 days of checks once and filters the last 24 hours from them in Python. The status comes from the newest check and the open incident through `stats.monitor_status`. An empty `<div id="response-chart" data-monitor-id="...">` is left for D4's chart. Times on the page are shown as `YYYY-MM-DD HH:MM:SS UTC`; D6 may change that.
+- **Options considered:** missing `hours`: default to 24 (chosen) or 400. Time precision: whole seconds (chosen) or milliseconds. Incidents listed: all, newest first (chosen), only the last 7 days, or the latest 20.
+- **Why (the human's reasons):** a default of 24 keeps D4's chart call simple; whole seconds are enough because checks are at least a minute apart; newest first puts an open incident at the top.
+- **Later changes in the same task (asked for by the human):** the checks table is headed "Recent checks", since "Last 20" was wrong with fewer checks. A `.muted` note under the incidents says an outage starts after 3 failed checks in a row, because Ying found the durations looked short without it. The human asked whether a `javascript:` URL could reach the link on the page; the agent checked that `web-app/app/monitor_form.py` only accepts `http` and `https` (also with mixed case, tabs or a leading control character). Nothing calls that validator yet, because C's `monitors.py` is still empty, and the seed script's `--flaky-url` skips it.
+- **Link backstop (asked for by the human, so the page does not depend on C's validator):** `is_web_url` in `insights.py` checks that the stored URL starts with `http://` or `https://`, ignoring case. Only then does `detail.html` make it a link; any other value, or a missing one, is shown as escaped plain text. The agent offered this after the URL check, and the human chose to add it.
+- **Source:** issues #21 and #22; `docs/work-division.md` section 6 (D2, D3); `docs/implementation-plan.md` section 3, routes and step 10.
+
+## Monitor pages: actions on the edit page, dashboard in a later pull request (C2–C4, issues #15–#17)
+
+- **Date and who:** 2026-12-15, jialiangcao (chose the scope and the button placement, and approved the plan) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were in the approved plan but were not asked as separate questions.
+- **What:**
+  - **Scope:** this pull request has the create, edit, pause and delete pages. The dashboard (C5) follows separately.
+  - **Buttons:** Pause/Resume and Delete are on the edit page, below the form.
+  - **Redirects (agent's choice):** creating, editing, pausing and resuming go to the monitor's detail page. Deleting goes to `/dashboard`, which is a 404 until C5 is merged.
+  - **Limit (agent's choice):** a sixth monitor gives a 400 with a message above the form, which keeps what the user typed.
+- **Options considered:** for the scope, C2–C4 only with the dashboard as the next pull request (the agent's recommendation), or both together. The human first chose both together, then asked to open the pull request once the C2–C4 pages were built and tested, before the dashboard was started. For the buttons, the edit page (chosen, recommended by the agent), the dashboard only, or the detail page.
+- **Why:** A smaller pull request is easier to review properly and this way the concerns are seperated.
+- **Source:** jialiangcao's answers and plan approval in this Claude Code session; `docs/work-division.md` section 5.
+
+## Response-time chart (D4, D6, issues #23, #25)
+
+- **Date and who:** 2026-12-15, UIYrj (set the scope, asked for no date adapter, approved the plan and chose the two options below) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were not asked of the human.
+- **What:**
+  - **New dependency:** Chart.js 4.6.3 (the newest 4.x on 2026-12-15), UMD build from the jsDelivr CDN, pinned to that exact version with a Subresource Integrity hash (`sha384`) and `crossorigin="anonymous"`. It is loaded only in `detail.html`'s `scripts` block, so `base.html` (Sanay's) is unchanged and other pages do not load it.
+  - `web-app/app/static/chart.js` reads `data-monitor-id` from `#response-chart`, fetches `/api/monitors/<id>/checks?hours=1|24|168` and draws response time as a line. Buttons for 1h / 24h / 7d reload it; 24h is the default.
+  - **No date adapter (the human's request):** the x axis is a plain category axis with labels made from `t` in UTC (`HH:MM`, or `MM-DD HH:MM` for 7 days), to match the UTC times in the page's tables (agent's choice of format).
+  - **Failed checks:** a second dataset puts a red marker at 0 ms for each failed check, and the response line breaks there. The tooltip says "Failed".
+  - **Empty and error states (D6):** "No checks in this window" when the list is empty; "Could not load chart data." when the request or JSON fails (including a logged-out redirect); "Could not load the chart library." if the CDN script did not load or failed its SRI check (agent's choice of texts).
+  - **Agent's choices:** a request counter so an older, slower response cannot replace a newer one; colours read from the CSS tokens (`--primary`, `--danger`, `--muted`, `--border`) through a probe element, because the tokens use `light-dark()`, which canvas cannot parse; the chart is redrawn when the theme toggle changes `data-theme`; points are hidden when there are more than 200 checks.
+  - **Narrow screens (asked for by the human after labels overlapped):** the number of x-axis labels depends on the chart's width, about one per 80 px (120 px for the longer 7-day labels), between 2 and 8. It is recalculated when the chart resizes, and labels keep at least 16 px between them (agent's choice of numbers).
+- **Options considered:** failure markers at 0 ms (chosen), on the line at the previous response time, or shaded background bands (needs a custom plugin). SRI on the CDN script (chosen) or a pinned URL only.
+- **Why:** markers at 0 ms do not show a response time that was never measured. SRI makes the browser refuse a changed CDN file.
+- **Not covered:** the rest of D6 (time formatting elsewhere on the page and other polish from using the seeded data). The page script has no unit tests, as issue #23 says; it is checked by hand in a browser.
+- **Source:** issues #23 and #25; `docs/work-division.md` section 6 (D4, D6); `docs/implementation-plan.md` step 10.
+
+## Dashboard (C5, C6, issues #18, #19)
+
+- **Date and who:** 2026-12-15, jialiangcao (chose to combine C5 and C6 and approved the plan) with Claude Code (claude-opus-5-5), which proposed the options and wrote the code. The choices marked "agent's choice" were in the approved plan but were not asked as separate questions.
+- **What:**
+  - **Scope:** the dashboard and its C6 tests go in one pull request, stacked on the C2–C4 one (#49).
+  - **Reuse (agent's choice):** `GET /dashboard` in `web-app/app/monitors.py` uses D's `stats.py` functions and `insights.checks_since`, so the dashboard and the detail page calculate their numbers the same way.
+  - **Latest check (agent's choice):** it has its own query instead of being taken from the last 24 hours of checks, so a monitor paused for longer still shows when it was last checked. That makes three queries per monitor, with at most five monitors per user.
+  - **Display (agent's choice):** monitors are listed oldest first. Missing numbers show "–", and a monitor with no checks shows "Never".
+- **Options considered:** for the scope, C5 and C6 together (chosen, recommended by the agent), or C5 first and C6 as another pull request. No other options were offered for the rest.
+- **Why:** the human gave no reason beyond choosing the option. The agent's reasons for recommending it: the dashboard is small, and the status tests belong with the code they check.
+- **Source:** jialiangcao's answer and plan approval in this Claude Code session; `docs/work-division.md` section 5; `docs/implementation-plan.md` step 9.
+
+## Flaky demo target (D5, issue #24)
+
+- **Date and who:** 2026-12-15, UIYrj (set the requirements and scope, and approved the plan) with Claude Code (claude-opus-5-5), which proposed the plan and wrote the code. The choices marked "agent's choice" were in the approved plan but not asked of the human separately.
+- **What:**
+  - `web-app/app/demo.py`: `GET /demo/flaky` renders `demo.html` with status 200 when the demo is up and 503 when it is down. `POST /demo/flaky/toggle` flips the state, flashes "Demo page is now up/down." and redirects to `/demo/flaky` (post-redirect-get, agent's choice).
+  - **State:** the single `demo_state` document `{name: "flaky", up: <bool>}`, from the data model in `docs/implementation-plan.md`; no data model change. Picking `name: "flaky"` as the key is the agent's choice. The toggle uses `update_one(..., upsert=True)`, so the first toggle creates the document.
+  - **No document, or no `up` field, counts as up** (the human's requirement), so a fresh database serves 200 and the first toggle sets `up: false`.
+  - **Access:** the GET needs no login, because the worker checks it without logging in (the human's requirement). The toggle needs login through `common.login_required`; a logged-out POST redirects to `/login` and changes nothing.
+  - `demo.html` uses only existing classes (`card`, `badge up|down`, `btn`, `btn-danger`, `muted`). Logged-in users see one button ("Take it down" or "Bring it back up"); logged-out visitors see the state and a "Log in to switch it." link instead (agent's choice of texts).
+- **Where the button lives:** on the demo page, as `docs/work-division.md` D5 says, not on the dashboard as `docs/implementation-plan.md` step 11 says. The human limited the task to `demo.py`, `demo.html`, the tests and this log, and the dashboard belongs to another workstream.
+- **Source:** issue #24; `docs/work-division.md` section 6 (D5); `docs/implementation-plan.md` data model, routes and step 11.
+
 ## README structure (B6)
 
 - **Date and who:** 2026-12-16, sanay-d-nyu (approved the plan, chose the four teammates and the Docker Hub account) with Claude Code (claude-sonnet-5-5), which drafted the text. Choices not marked as the human's were proposed by the agent.

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% macro when(moment) -%}
+  {{ moment.strftime("%Y-%m-%d %H:%M:%S") }} UTC
+{%- endmacro %}
+
+{% macro or_dash(value, suffix="") -%}
+  {% if value is none %}–{% else %}{{ value }}{{ suffix }}{% endif %}
+{%- endmacro %}
+
+{% block title %}{{ monitor.name }} · PulseCheck{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <h1>{{ monitor.name }} <span class="badge {{ status }}">{{ status }}</span></h1>
+    {% if link_url %}
+      <p id="monitor-url"><a href="{{ monitor.url }}" target="_blank" rel="noopener noreferrer">{{ monitor.url }}</a></p>
+    {% else %}
+      <p id="monitor-url">{{ monitor.url }}</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <p><span class="muted">Uptime (24 h)</span> <strong id="uptime-24h">{{ or_dash(uptime_24h, "%") }}</strong></p>
+    <p><span class="muted">Uptime (7 d)</span> <strong id="uptime-7d">{{ or_dash(uptime_7d, "%") }}</strong></p>
+    <p><span class="muted">Average response (24 h)</span> <strong id="average-response">{{ or_dash(average_ms, " ms") }}</strong></p>
+  </section>
+
+  <section class="card" id="response-chart" data-monitor-id="{{ monitor._id }}">
+    <h2>Response time</h2>
+    <div class="chart-ranges" role="group" aria-label="Time range">
+      <button type="button" class="btn btn-secondary" data-hours="1" aria-pressed="false">1h</button>
+      <button type="button" class="btn btn-secondary" data-hours="24" aria-pressed="true">24h</button>
+      <button type="button" class="btn btn-secondary" data-hours="168" aria-pressed="false">7d</button>
+    </div>
+    <canvas id="response-canvas" role="img" aria-label="Response time chart"></canvas>
+    <p id="chart-message" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>Recent checks</h2>
+    {% if recent %}
+      <table class="table" id="recent-checks">
+        <thead>
+          <tr><th>Time</th><th>Result</th><th>Status code</th><th>Response</th><th>Error</th></tr>
+        </thead>
+        <tbody>
+          {% for check in recent %}
+            <tr>
+              <td>{{ when(check.checked_at) }}</td>
+              <td>{% if check.ok %}<span class="badge up">ok</span>{% else %}<span class="badge down">failed</span>{% endif %}</td>
+              <td>{{ or_dash(check.status_code) }}</td>
+              <td>{{ or_dash(check.response_ms, " ms") }}</td>
+              <td>{{ or_dash(check.error) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No checks yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Incidents</h2>
+    {% if incidents %}
+      <table class="table" id="incidents">
+        <thead>
+          <tr><th>Started</th><th>Ended</th><th>Duration</th><th>Last error</th></tr>
+        </thead>
+        <tbody>
+          {% for incident in incidents %}
+            <tr>
+              <td>{{ when(incident.started_at) }}</td>
+              <td>{% if incident.ended_at %}{{ when(incident.ended_at) }}{% else %}ongoing{% endif %}</td>
+              <td>{{ incident.duration }}</td>
+              <td>{{ or_dash(incident.last_error) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="muted">No incidents.</p>
+    {% endif %}
+    <p class="muted" id="incident-note">An outage starts after 3 failed checks in a row, so its duration does not include those first failed checks.</p>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous" defer></script>
+  <script src="{{ url_for('static', filename='chart.js') }}" defer></script>
+{% endblock %}
