@@ -371,3 +371,15 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Why:** markers at 0 ms do not show a response time that was never measured. SRI makes the browser refuse a changed CDN file.
 - **Not covered:** the rest of D6 (time formatting elsewhere on the page and other polish from using the seeded data). The page script has no unit tests, as issue #23 says; it is checked by hand in a browser.
 - **Source:** issues #23 and #25; `docs/work-division.md` section 6 (D4, D6); `docs/implementation-plan.md` step 10.
+
+## Flaky demo target (D5, issue #24)
+
+- **Date and who:** 2026-12-15, UIYrj (set the requirements and scope, and approved the plan) with Claude Code (claude-opus-5-5), which proposed the plan and wrote the code. The choices marked "agent's choice" were in the approved plan but not asked of the human separately.
+- **What:**
+  - `web-app/app/demo.py`: `GET /demo/flaky` renders `demo.html` with status 200 when the demo is up and 503 when it is down. `POST /demo/flaky/toggle` flips the state, flashes "Demo page is now up/down." and redirects to `/demo/flaky` (post-redirect-get, agent's choice).
+  - **State:** the single `demo_state` document `{name: "flaky", up: <bool>}`, from the data model in `docs/implementation-plan.md`; no data model change. Picking `name: "flaky"` as the key is the agent's choice. The toggle uses `update_one(..., upsert=True)`, so the first toggle creates the document.
+  - **No document, or no `up` field, counts as up** (the human's requirement), so a fresh database serves 200 and the first toggle sets `up: false`.
+  - **Access:** the GET needs no login, because the worker checks it without logging in (the human's requirement). The toggle needs login through `common.login_required`; a logged-out POST redirects to `/login` and changes nothing.
+  - `demo.html` uses only existing classes (`card`, `badge up|down`, `btn`, `btn-danger`, `muted`). Logged-in users see one button ("Take it down" or "Bring it back up"); logged-out visitors see the state and a "Log in to switch it." link instead (agent's choice of texts).
+- **Where the button lives:** on the demo page, as `docs/work-division.md` D5 says, not on the dashboard as `docs/implementation-plan.md` step 11 says. The human limited the task to `demo.py`, `demo.html`, the tests and this log, and the dashboard belongs to another workstream.
+- **Source:** issue #24; `docs/work-division.md` section 6 (D5); `docs/implementation-plan.md` data model, routes and step 11.
