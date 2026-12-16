@@ -439,3 +439,12 @@ def test_detail_uptime_for_the_last_hour(client, database, login):
     page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
     assert '<strong id="uptime-1h">66.7%</strong>' in page
     assert '<strong id="uptime-24h">40.0%</strong>' in page
+
+
+def test_chart_script_remembers_the_range(client):
+    """The chart script stores the chosen range and only accepts the three ranges."""
+    script = client.get("/static/chart.js").get_data(as_text=True)
+    assert '"pulsecheck-chart-hours"' in script
+    assert "[1, 24, 168]" in script
+    assert "window.localStorage" in script
+    assert "catch (error)" in script
