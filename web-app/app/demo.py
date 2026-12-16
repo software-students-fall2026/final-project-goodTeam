@@ -6,7 +6,7 @@ from app import common
 
 bp = Blueprint("demo", __name__)
 
-PHASE_SECONDS = 60
+PHASE_SECONDS = 10
 CYCLE_SECONDS = 2 * PHASE_SECONDS
 
 

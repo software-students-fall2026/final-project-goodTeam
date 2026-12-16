@@ -1,7 +1,7 @@
 """Tests for the pages that add, edit, pause and delete monitors."""
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from bson import ObjectId
@@ -223,7 +223,20 @@ def test_edit_saves_only_form_fields(client, database, login):
         "url": "https://example.com",
         "interval_seconds": 60,
         "expected_status": 204,
+        "next_check_at": NOW + timedelta(seconds=60),
     }
+
+
+@pytest.mark.parametrize("interval", [5, 10])
+def test_edit_to_a_fast_interval_is_due_soon(client, database, login, interval):
+    """A slow monitor edited to 5 or 10 seconds is checked one interval later."""
+    monitor_id = add_monitor(database, login(client, database), next_check_at=LATER)
+    client.post(
+        f"/monitors/{monitor_id}/edit", data={**FORM, "interval_seconds": interval}
+    )
+    monitor = database.monitors.find_one()
+    assert monitor["interval_seconds"] == interval
+    assert monitor["next_check_at"] == NOW + timedelta(seconds=interval)
 
 
 def test_edit_invalid_saves_nothing(client, database, login):

@@ -1,5 +1,7 @@
 """Database operations for creating, editing, pausing and deleting monitors."""
 
+from datetime import timedelta
+
 MAX_MONITORS_PER_USER = 5
 FORM_FIELDS = ("name", "url", "interval_seconds", "expected_status")
 
@@ -40,12 +42,16 @@ def create_monitor(database, owner_id, cleaned, now):
     return database.monitors.insert_one(document).inserted_id
 
 
-def update_monitor(database, owner_id, monitor_id, cleaned):
-    """Update the form fields of the owner's monitor and return whether it exists."""
-    result = database.monitors.update_one(
-        _owned(owner_id, monitor_id), {"$set": _form_values(cleaned)}
-    )
-    return result.matched_count == 1
+def update_monitor(database, owner_id, monitor_id, cleaned, now):
+    """Update the owner's monitor, schedule a new interval from now, return success."""
+    monitor = database.monitors.find_one(_owned(owner_id, monitor_id))
+    if monitor is None:
+        return False
+    changes = _form_values(cleaned)
+    if monitor["interval_seconds"] != cleaned["interval_seconds"]:
+        changes["next_check_at"] = now + timedelta(seconds=cleaned["interval_seconds"])
+    database.monitors.update_one({"_id": monitor["_id"]}, {"$set": changes})
+    return True
 
 
 def set_paused(database, owner_id, monitor_id, paused, now):

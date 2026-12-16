@@ -41,24 +41,24 @@ def test_cycle_starts_on_a_multiple_of_the_cycle():
 @pytest.mark.parametrize(
     "seconds, up, left",
     [
-        (0, True, 60),
-        (1, True, 59),
-        (59, True, 1),
-        (60, False, 60),
-        (61, False, 59),
-        (119, False, 1),
-        (120, True, 60),
-        (180, False, 60),
+        (0, True, 10),
+        (1, True, 9),
+        (9, True, 1),
+        (10, False, 10),
+        (11, False, 9),
+        (19, False, 1),
+        (20, True, 10),
+        (30, False, 10),
     ],
 )
 def test_phase_follows_the_clock(seconds, up, left):
-    """The page is up for 60 seconds, down for 60, and repeats."""
+    """The page is up for 10 seconds, down for 10, and repeats."""
     assert demo.phase(at(seconds)) == (up, left)
 
 
 @pytest.mark.parametrize(
     "seconds, status, state",
-    [(0, 200, "up"), (59, 200, "up"), (60, 503, "down"), (119, 503, "down")],
+    [(0, 200, "up"), (9, 200, "up"), (10, 503, "down"), (19, 503, "down")],
 )
 def test_page_status_matches_the_phase(client, clock, seconds, status, state):
     """The page returns 200 when up and 503 when down, with a matching badge."""
@@ -70,11 +70,11 @@ def test_page_status_matches_the_phase(client, clock, seconds, status, state):
 
 def test_page_shows_the_countdown(client, clock):
     """The page gives the seconds left in the phase and loads the countdown script."""
-    clock(45)
+    clock(15)
     html = client.get("/demo/flaky").get_data(as_text=True)
-    assert 'id="demo-countdown" data-seconds="15"' in html
-    assert "Switches in 15 seconds." in html
-    assert "every 60 seconds" in html
+    assert 'id="demo-countdown" data-seconds="5"' in html
+    assert "Switches in 5 seconds." in html
+    assert "every 10 seconds" in html
     assert "/static/demo-countdown.js" in html
 
 
@@ -86,7 +86,7 @@ def test_page_is_not_cached(client, clock):
 
 def test_everyone_sees_the_same_state(client, database, login, clock):
     """A logged-in user sees the same page as a visitor, with no buttons."""
-    clock(60)
+    clock(10)
     visitor = client.get("/demo/flaky").get_data(as_text=True)
     login(client, database)
     member = client.get("/demo/flaky").get_data(as_text=True)

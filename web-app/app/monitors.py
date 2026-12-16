@@ -110,7 +110,7 @@ def save_monitor(monitor_id):
     if errors:
         return render_form(request.form, errors, monitor, 400)
     if not monitor_store.update_monitor(
-        get_database(), monitor["owner_id"], monitor["_id"], cleaned
+        get_database(), monitor["owner_id"], monitor["_id"], cleaned, utcnow()
     ):
         abort(404)
     flash(f"Saved {cleaned['name']}.", "success")
