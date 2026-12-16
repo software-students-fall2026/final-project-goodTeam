@@ -328,3 +328,12 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Known limits (from the test audit):** run `--with-history` before the worker is checking, or the worker's first real check can land first and the history is skipped, or the script can overwrite the worker's newer `consecutive_failures` and `next_check_at`. The worker is only an idle placeholder today. The writes are not atomic: a crash between inserting checks and updating the monitor is not repaired by a rerun, because the monitor already has checks. Two seeds run at the same moment could create duplicates. All three are accepted for a demo script, and deleting the demo user's monitors and checks resets it.
 - **Not covered:** how the seeded data looks in the dashboard and charts, because those pages are C's and D's and are not merged yet.
 - **Source:** issue #12; `docs/work-division.md` B5; `docs/implementation-plan.md` step 11.
+
+## README structure (B6)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (approved the plan, chose the four teammates and the Docker Hub account) with Claude Code (claude-sonnet-5-5), which drafted the text. Choices not marked as the human's were proposed by the agent.
+- **What:** the README has CI badges for web-app, worker and lint; a plain-language description; the team as GitHub links with workstreams; how the parts fit together; links to both images on Docker Hub (account `sanaydaptardar`, the human's choice; the repositories are public); run, environment, starter data, test, deployment and known-limits sections; and links to `docs/` and `ai/`.
+- **Secret files (agent's choice):** the README says the real `.env` goes to the admins by the due date and shows how to build it from `env.example`, with no real values in the file.
+- **Not written:** `ai/report.md` must be written by the team, so the README links to it as still to be written.
+- **Options considered:** the agent drafted the C and D sections from the plan while those pages were unmerged, then rewrote them from the merged code. It rejected describing unmerged features as shipped.
+- **Source:** issue #13; `instructions-agentic.md` "Documentation"; `.github/workflows/*.yml` for badge and image names.
