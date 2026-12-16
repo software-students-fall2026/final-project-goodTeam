@@ -26,7 +26,16 @@
     <p><span class="muted">Average response (24 h)</span> <strong id="average-response">{{ or_dash(average_ms, " ms") }}</strong></p>
   </section>
 
-  <div class="card" id="response-chart" data-monitor-id="{{ monitor._id }}"></div>
+  <section class="card" id="response-chart" data-monitor-id="{{ monitor._id }}">
+    <h2>Response time</h2>
+    <div class="chart-ranges" role="group" aria-label="Time range">
+      <button type="button" class="btn btn-secondary" data-hours="1" aria-pressed="false">1h</button>
+      <button type="button" class="btn btn-secondary" data-hours="24" aria-pressed="true">24h</button>
+      <button type="button" class="btn btn-secondary" data-hours="168" aria-pressed="false">7d</button>
+    </div>
+    <canvas id="response-canvas" role="img" aria-label="Response time chart"></canvas>
+    <p id="chart-message" hidden></p>
+  </section>
 
   <section class="card">
     <h2>Recent checks</h2>
@@ -75,4 +84,9 @@
     {% endif %}
     <p class="muted" id="incident-note">An outage starts after 3 failed checks in a row, so its duration does not include those first failed checks.</p>
   </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous" defer></script>
+  <script src="{{ url_for('static', filename='chart.js') }}" defer></script>
 {% endblock %}
