@@ -190,3 +190,43 @@ def test_delete_returns_to_dashboard(client, database, login):
     assert response.status_code == 200
     assert "Deleted Example." in page
     assert "You have no monitors yet." in page
+
+
+@pytest.mark.parametrize("with_monitor", [True, False])
+def test_dashboard_has_refresh_markup(client, database, login, with_monitor):
+    """The dashboard wraps its content for the refresh script and shows a note."""
+    user_id = login(client, database)
+    if with_monitor:
+        add_monitor(database, user_id)
+    page = client.get("/dashboard").get_data(as_text=True)
+    assert '<p id="refresh-note" class="muted"></p>' in page
+    assert '<div id="dashboard-content">' in page
+    assert page.index('id="dashboard-content"') < page.index("Add monitor")
+    assert page.index("</div>", page.index("Add monitor")) < page.index(
+        "dashboard-refresh.js"
+    )
+    assert '<script src="/static/dashboard-refresh.js" defer></script>' in page
+
+
+def test_refresh_script_only_on_dashboard(client, database, login):
+    """Other pages do not load the dashboard refresh script."""
+    assert "dashboard-refresh.js" not in client.get("/login").get_data(as_text=True)
+    user_id = login(client, database)
+    monitor_id = add_monitor(database, user_id)
+    page = client.get(f"/monitors/{monitor_id}").get_data(as_text=True)
+    assert "dashboard-refresh.js" not in page
+
+
+def test_refresh_script_is_served(client):
+    """The script polls the dashboard, keeps the table on failure and avoids innerHTML."""
+    response = client.get("/static/dashboard-refresh.js")
+    assert response.status_code == 200
+    script = response.get_data(as_text=True)
+    response.close()
+    assert 'fetch("/dashboard"' in script
+    assert "REFRESH_MS = 30000" in script
+    assert "response.redirected" in script
+    assert "document.hidden" in script
+    assert "Could not refresh" in script
+    assert "innerHTML" not in script
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", script)

@@ -416,3 +416,13 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Not written:** `ai/report.md` must be written by the team, so the README links to it as still to be written.
 - **Options considered:** the agent drafted the C and D sections from the plan while those pages were unmerged, then rewrote them from the merged code. It rejected describing unmerged features as shipped.
 - **Source:** issue #13; `instructions-agentic.md` "Documentation"; `.github/workflows/*.yml` for badge and image names.
+
+## Dashboard auto-refresh (#53)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (suggested the feature, approved the plan, agreed to editing a workstream C file, and dropped #54) with Claude Code (claude-sonnet-5-5), which designed and wrote it. Choices not marked as the human's were proposed by the agent.
+- **What:** `web-app/app/static/dashboard-refresh.js`, loaded only on the dashboard. Every 30 seconds it fetches `/dashboard`, parses the page and replaces the content of `#dashboard-content`. It pauses while the tab is hidden and refreshes once when the tab is visible again. A note shows "Updated N seconds ago". If a refresh fails, including a redirect to the login page after logging out, the old table stays and the note says the refresh failed. No new route and no data model change.
+- **Human's choice:** a toggle for the demo page on the dashboard (#54) was planned and then dropped by the human, who said it does not make sense on the dashboard. The demo page keeps its own button.
+- **Options considered (agent's):** polling the existing page, which won because it needs no new route and no new data format; a new JSON endpoint plus rebuilding the table in the browser, which would duplicate the dashboard template; WebSockets, which is more machinery than the app needs; and a meta refresh, which reloads the whole page and loses scroll position.
+- **Notes:** the 30 second interval is the agent's choice (the worker checks at 60 seconds or longer, so a shorter interval would add requests without new data). Nodes are copied from the parsed page with `importNode` and the script never uses `innerHTML`.
+- **Cross-workstream edit:** `dashboard.html` belongs to workstream C; the human agreed to this change and it is recorded in issue #53.
+- **Source:** issue #53; `docs/styling.md`.
