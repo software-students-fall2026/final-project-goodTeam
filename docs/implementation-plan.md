@@ -109,7 +109,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 | `GET/POST /monitors/<id>/edit` | Edit |
 | `POST /monitors/<id>/pause`, `POST /monitors/<id>/delete` | Pause or resume, delete |
 | `GET /api/monitors/<id>/checks?hours=24` | JSON for the chart |
-| `GET /demo/flaky` | A target that is up (200) for 10 seconds, then down (503) for 10 seconds, from the UTC clock |
+| `GET /demo/flaky` | A target that is up (200) for 60 seconds, then down (503) for 60 seconds, from the UTC clock |
 
 Every `/monitors/<id>` route returns 404 if the monitor is not the logged-in user's.
 
@@ -196,7 +196,7 @@ Everything about checking one address.
 - **Test:** JSON shape, bad `hours` value, other user's monitor returns 404, detail page lists incidents.
 
 ### Step 11: Demo target and starter data
-- `demo.py`: `GET /demo/flaky` returns 200 for the first 10 seconds of each 20 second cycle (UTC clock) and 503 for the rest. There is no toggle.
+- `demo.py`: `GET /demo/flaky` returns 200 for the first 60 seconds of each 120 second cycle (UTC clock) and 503 for the rest. There is no toggle.
 - Why: it shows an outage and recovery on its own, and there is no shared state to race on. On the Droplet, monitor `http://<droplet-ip>/demo/flaky`.
 - `seed.py`: creates a demo user and a few monitors (a couple of public sites plus the flaky page). Run with `docker compose exec web-app python -m app.seed`. Safe to run twice.
 - **Test:** both demo states, toggle requires login, seed creates the data once.
