@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - PulseCheck{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+{% if monitors %}
+  <p><a class="btn" href="/monitors/new">Add monitor</a></p>
+  <section class="card">
+    <table class="table" id="monitors">
+      <thead>
+        <tr><th>Name</th><th>Status</th><th>Uptime (24 h)</th><th>Average response (24 h)</th><th>Last checked</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for monitor in monitors %}
+          <tr>
+            <td><a href="/monitors/{{ monitor.id }}">{{ monitor.name }}</a></td>
+            <td><span class="badge {{ monitor.status }}">{{ monitor.status }}</span></td>
+            <td>{% if monitor.uptime is none %}–{% else %}{{ monitor.uptime }}%{% endif %}</td>
+            <td>{% if monitor.average_ms is none %}–{% else %}{{ monitor.average_ms }} ms{% endif %}</td>
+            <td>{% if monitor.last_checked %}{{ monitor.last_checked.strftime("%Y-%m-%d %H:%M:%S") }} UTC{% else %}Never{% endif %}</td>
+            <td><a href="/monitors/{{ monitor.id }}/edit" aria-label="Edit {{ monitor.name }}">Edit</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% else %}
+  <section class="card">
+    <p>You have no monitors yet. Add a website and PulseCheck will check it for you.</p>
+    <a class="btn" href="/monitors/new">Add monitor</a>
+  </section>
+{% endif %}
+{% endblock %}
