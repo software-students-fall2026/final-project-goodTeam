@@ -40,7 +40,7 @@ browser → web-app (Flask) → mongodb ← worker (Python loop) → monitored w
 | `warning` | Last check failed but no incident is open yet |
 | `down` | An incident is open |
 
-**Uptime %** = successful checks ÷ all checks in the window (24 h and 7 days), one decimal, or "–" with no checks.
+**Uptime %** = successful checks ÷ all checks in the window (1 h, 24 h and 7 days), one decimal, or "–" with no checks.
 
 ---
 
@@ -109,7 +109,7 @@ All times are UTC. Mongo hands back naive datetimes in UTC; add `tzinfo=timezone
 | `GET/POST /monitors/<id>/edit` | Edit |
 | `POST /monitors/<id>/pause`, `POST /monitors/<id>/delete` | Pause or resume, delete |
 | `GET /api/monitors/<id>/checks?hours=24` | JSON for the chart |
-| `GET /demo/flaky`, `POST /demo/flaky/toggle` | A target that can be switched up or down |
+| `GET /demo/flaky`, `POST /demo/flaky/toggle` | A target that can be switched up or down; the toggle takes a form field `state` (`up` or `down`), 400 otherwise |
 
 Every `/monitors/<id>` route returns 404 if the monitor is not the logged-in user's.
 

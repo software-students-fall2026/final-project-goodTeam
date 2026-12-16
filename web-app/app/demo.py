@@ -1,6 +1,14 @@
 """Routes for the flaky demo page that can be switched up or down."""
 
-from flask import Blueprint, flash, redirect, render_template
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    make_response,
+    redirect,
+    render_template,
+    request,
+)
 
 from app import common
 
@@ -21,16 +29,20 @@ def is_up(database):
 def flaky():
     """Show the demo state with 200 when it is up and 503 when it is down."""
     up = is_up(common.get_database())
-    return render_template("demo.html", up=up), 200 if up else 503
+    response = make_response(render_template("demo.html", up=up), 200 if up else 503)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @bp.post("/demo/flaky/toggle")
 @common.login_required
 def toggle():
-    """Flip the demo state and go back to the demo page."""
-    database = common.get_database()
-    new_up = not is_up(database)
-    database.demo_state.update_one(
+    """Set the demo state the form asks for and go back to the demo page."""
+    wanted = request.form.get("state")
+    if wanted not in ("up", "down"):
+        abort(400)
+    new_up = wanted == "up"
+    common.get_database().demo_state.update_one(
         {"name": STATE_NAME}, {"$set": {"up": new_up}}, upsert=True
     )
     flash(f"Demo page is now {'up' if new_up else 'down'}.", "success")

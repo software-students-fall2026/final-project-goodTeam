@@ -11,8 +11,10 @@
     {% if current_user %}
       <form method="post" action="/demo/flaky/toggle" id="demo-toggle">
         {% if up %}
+          <input type="hidden" name="state" value="down">
           <button class="btn btn-danger" type="submit">Take it down</button>
         {% else %}
+          <input type="hidden" name="state" value="up">
           <button class="btn" type="submit">Bring it back up</button>
         {% endif %}
       </form>
@@ -20,4 +22,8 @@
       <p class="muted"><a href="/login">Log in</a> to switch it.</p>
     {% endif %}
   </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="/static/throttle.js" defer></script>
 {% endblock %}

@@ -13,6 +13,33 @@
   var chart = null;
   var latestRequest = 0;
   var shown = null;
+  var STORAGE_KEY = "pulsecheck-chart-hours";
+  var ALLOWED_HOURS = [1, 24, 168];
+  var DEFAULT_HOURS = 24;
+
+  function savedHours() {
+    try {
+      var value = Number(window.localStorage.getItem(STORAGE_KEY));
+      return ALLOWED_HOURS.indexOf(value) === -1 ? DEFAULT_HOURS : value;
+    } catch (error) {
+      return DEFAULT_HOURS;
+    }
+  }
+
+  function saveHours(hours) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(hours));
+    } catch (error) {
+      return;
+    }
+  }
+
+  function markPressed(hours) {
+    Array.prototype.forEach.call(buttons, function (button) {
+      var pressed = Number(button.getAttribute("data-hours")) === hours;
+      button.setAttribute("aria-pressed", pressed ? "true" : "false");
+    });
+  }
 
   function pad(number) {
     return number < 10 ? "0" + number : String(number);
@@ -186,10 +213,10 @@
 
   Array.prototype.forEach.call(buttons, function (button) {
     button.addEventListener("click", function () {
-      Array.prototype.forEach.call(buttons, function (other) {
-        other.setAttribute("aria-pressed", other === button ? "true" : "false");
-      });
-      load(Number(button.getAttribute("data-hours")));
+      var hours = Number(button.getAttribute("data-hours"));
+      markPressed(hours);
+      saveHours(hours);
+      load(hours);
     });
   });
 
@@ -199,5 +226,7 @@
     }
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
-  load(24);
+  var startHours = savedHours();
+  markPressed(startHours);
+  load(startHours);
 })();

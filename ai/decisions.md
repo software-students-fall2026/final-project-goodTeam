@@ -416,3 +416,40 @@ Entries below were seeded on 2026-12-09 by sanay-d-nyu with Claude Code (claude-
 - **Not written:** `ai/report.md` must be written by the team, so the README links to it as still to be written.
 - **Options considered:** the agent drafted the C and D sections from the plan while those pages were unmerged, then rewrote them from the merged code. It rejected describing unmerged features as shipped.
 - **Source:** issue #13; `instructions-agentic.md` "Documentation"; `.github/workflows/*.yml` for badge and image names.
+
+## Dashboard auto-refresh (#53)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (suggested the feature, approved the plan, agreed to editing a workstream C file, and dropped #54) with Claude Code (claude-sonnet-5-5), which designed and wrote it. Choices not marked as the human's were proposed by the agent.
+- **What:** `web-app/app/static/dashboard-refresh.js`, loaded only on the dashboard. Every 30 seconds it fetches `/dashboard`, parses the page and replaces the content of `#dashboard-content`. It pauses while the tab is hidden and refreshes once when the tab is visible again. A note shows "Updated N seconds ago". If a refresh fails, including a redirect to the login page after logging out, the old table stays and the note says the refresh failed. No new route and no data model change.
+- **Human's choice:** a toggle for the demo page on the dashboard (#54) was planned and then dropped by the human, who said it does not make sense on the dashboard. The demo page keeps its own button.
+- **Options considered (agent's):** polling the existing page, which won because it needs no new route and no new data format; a new JSON endpoint plus rebuilding the table in the browser, which would duplicate the dashboard template; WebSockets, which is more machinery than the app needs; and a meta refresh, which reloads the whole page and loses scroll position.
+- **Notes:** the 30 second interval is the agent's choice (the worker checks at 60 seconds or longer, so a shorter interval would add requests without new data). Nodes are copied from the parsed page with `importNode` and the script never uses `innerHTML`.
+- **Cross-workstream edit:** `dashboard.html` belongs to workstream C; the human agreed to this change and it is recorded in issue #53.
+- **Source:** issue #53; `docs/styling.md`.
+
+## Demo toggle: explicit state, throttle and feedback (with #53)
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (reported the unresponsive buttons, asked for a throttle, asked that it be part of the #53 pull request and not its own, approved the plan, agreed to editing workstream D files) with Claude Code (claude-sonnet-5-5), which diagnosed and wrote it. Choices not marked as the human's were proposed by the agent.
+- **Cause (agent's reading of `demo.py`):** `POST /demo/flaky/toggle` flipped whatever state was stored and the form did not say which button was pressed, and the page gave no feedback while loading. A second click or a click from a stale page (second tab, Back button) gave the opposite state and a message that did not match the button.
+- **What:** the route now takes a form field `state` (`up` or `down`), sets exactly that state and flashes a matching message; a missing or other value returns 400 and changes nothing. Each button's form carries the matching hidden value. `GET /demo/flaky` sends `Cache-Control: no-store`. `web-app/app/static/throttle.js`, loaded only on the demo page, is a leading-edge throttle (the human's idea, 3000 ms is the agent's choice) on the form submit: repeats within the wait are ignored. An accepted submit shows "Working…" on a disabled button and a `pageshow` handler resets it when the page is restored from the browser cache.
+- **Why more than a throttle (agent's):** a throttle alone only stops double clicks and, by ignoring clicks silently, can make the button feel more dead. It does not fix a stale page.
+- **Options considered (agent's):** a debounce, rejected because it delays the first action instead of ignoring repeats; a server-side rate limit, rejected because it needs shared state; keeping the flip and only adding the throttle, rejected for the stale page case.
+- **Notes:** the route's input changed (documented in the route table in `docs/implementation-plan.md`); no data model change. `demo.py` and `demo.html` belong to workstream D.
+- **Source:** the human's report during review of #53.
+
+## gunicorn threads for the web app
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (found the error while testing the demo toggle in Docker, asked for the fix) with Claude Code (claude-sonnet-5-5), which diagnosed it and proposed `--threads 4`. The human approved the change.
+- **What:** `web-app/Dockerfile` now starts gunicorn with `--threads 4`.
+- **Cause (agent's reading of the container log):** the single synchronous worker blocked on a connection that never sent a request (gunicorn logged "no URI read" and `WORKER TIMEOUT`), was killed after 30 seconds and restarted. Every other request waited meanwhile. This is a likely cause of the unresponsive demo buttons; it has not been proven.
+- **Why threads (agent's):** one process, no new dependency, and one idle connection can no longer block the others. The app keeps its database client in the app config and PyMongo clients are thread-safe; sessions are cookie-based; no module-level mutable state was found.
+- **Options considered (agent's):** `--workers 2`, which reduces the problem but each worker can still block; a longer `--timeout`, which only lengthens the stall; an async worker such as gevent, which adds a dependency.
+- **Source:** gunicorn log from the human's Docker test.
+
+## Monitor page layout, 1 hour uptime and remembered chart range
+
+- **Date and who:** 2026-12-16, sanay-d-nyu (asked for all three changes and approved the plan) with Claude Code (claude-sonnet-5-5), which designed and wrote them. Choices not marked as the human's were proposed by the agent. `detail.html`, `insights.py` and `chart.js` belong to workstream D; the human agreed to editing them.
+- **Layout:** the monitor page has a "Back to dashboard" link and its cards sit in a CSS grid: header, a row of stat tiles, the chart, and recent checks next to incidents. Below 900 px it becomes one column. The styles are in `css/pages.css`, with no new colours.
+- **1 hour uptime:** a new tile, calculated from the checks already loaded for the 24 hour figure (no extra query). The window includes a check made exactly one hour ago, like the 24 hour and 7 day windows.
+- **Remembered range (agent's choice):** the chosen chart range (1, 24 or 168 hours) is saved in the browser's `localStorage` under `pulsecheck-chart-hours`, the same way the theme is saved. The human asked for it to persist "in a session store or something". A Flask session cookie was considered and not used, because it needs a server request on every click. Consequence: the choice is per browser, shared by all monitors, and is not tied to the account. Anything else stored, or a browser that blocks storage, falls back to 24 hours.
+- **Source:** the human's request during testing of #58.

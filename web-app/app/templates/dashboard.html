@@ -2,6 +2,8 @@
 {% block title %}Dashboard - PulseCheck{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
+<p id="refresh-note" class="muted"></p>
+<div id="dashboard-content">
 {% if monitors %}
   <p><a class="btn" href="/monitors/new">Add monitor</a></p>
   <section class="card">
@@ -29,4 +31,8 @@
     <a class="btn" href="/monitors/new">Add monitor</a>
   </section>
 {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/dashboard-refresh.js" defer></script>
 {% endblock %}
