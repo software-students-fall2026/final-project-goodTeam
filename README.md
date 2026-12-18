@@ -6,7 +6,7 @@
 
 PulseCheck is a website uptime monitor. You add the addresses of up to 5 websites, and a background worker checks each one on a schedule. The dashboard shows whether each site is up, slow or down, how often it was up over the last day, and how fast it answered. When a site fails three checks in a row, PulseCheck records an incident and closes it when the site comes back.
 
-Built for the NYU software engineering final project. The decisions and how AI agents were used are in [`ai/decisions.md`](ai/decisions.md) and the team report, `ai/report.md` (still to be written by the team).
+Built for the NYU software engineering final project. The decisions and how AI agents were used are in [`ai/decisions.md`](ai/decisions.md) and the team report, `ai/report.md`.
 
 ## Team
 
